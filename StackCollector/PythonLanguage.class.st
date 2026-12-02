@@ -20,6 +20,63 @@ Class {
 	#package : 'StackCollector'
 }
 
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> agentInstallExpressionForProject: aProjectPath [
+	"The agent (scripts/d3_agent.py) is executed with exec, in a fresh namespace, so that it
+	 adds no variable to the frame where it is evaluated; its code is passed in base64 to
+	 avoid any quoting problem. Compiled as '<d3-agent>', it is never stepped into and it
+	 ignores itself. It registers itself as sys.modules['_d3_agent']."
+
+	| source |
+	source := self agentSource ifNil: [ ^ nil ].
+	^ '(lambda ns: (__import__("builtins").exec(__import__("builtins").compile(__import__("base64").b64decode("'
+	  , source utf8Encoded base64Encoded
+	  , '").decode("utf-8"), "<d3-agent>", "exec"), ns), ns["install"]('
+	  , (STONJSON toString: aProjectPath asString) , ', '
+	  , (STONJSON toString: self traceScope asString)
+	  , '))[1])({"__name__": "_d3_agent_impl"})'
+]
+
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> agentReadExpressionFor: aJSONArrayOfExpressions [
+
+	^ '__import__("sys").modules["_d3_agent"].read_all(locals(), globals(), '
+	  , (STONJSON toString: aJSONArrayOfExpressions) , ')'
+]
+
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> agentSource [
+	"The source of the agent, scripts/d3_agent.py of the D3-StackCollector repository,
+	 nil if it cannot be found"
+
+	| file |
+	self useAgent ifFalse: [ ^ nil ].
+	file := self agentSourceFile.
+	^ (file notNil and: [ file exists ]) ifTrue: [ file contents ]
+]
+
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> agentSourceFile [
+
+	| repository |
+	repository := (Smalltalk globals at: #IceRepository ifAbsent: [ nil ])
+		              ifNotNil: [ :class |
+			              class registry
+				              detect: [ :each | each name = 'D3-StackCollector' ]
+				              ifNone: [ nil ] ].
+	(repository notNil and: [ repository location notNil ]) ifTrue: [
+		^ repository location / 'scripts' / 'd3_agent.py' ].
+	^ FileLocator imageDirectory
+	  / 'pharo-local/iceberg/Divergence-Driven-Debugging/D3-StackCollector/scripts/d3_agent.py'
+]
+
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> agentStepExpressionFor: aJSONRequest [
+
+	^ '__import__("sys").modules["_d3_agent"].step(locals(), globals(), '
+	  , (STONJSON toString: aJSONRequest) , ')'
+]
+
 { #category : 'accessing - source' }
 PythonLanguage class >> aliasTargetsOf: aNode in: aSourceCodeIndex [
 	"Answer the names bound by the 'as' clauses of a with statement or an except clause,
@@ -63,6 +120,7 @@ PythonLanguage class >> createClientForProject: aProjectPath withEntryPoint: aFi
 	arguments := Dictionary new
 		             at: 'program' put: aFilePath;
 		             at: 'justMyCode' put: self justMyCode;
+		             at: 'showReturnValue' put: self agentSource isNil;
 		             yourself.
 
 	builder := DAPClientBuilder newSindarinClient
@@ -259,4 +317,18 @@ PythonLanguage class >> sourceConstructFor: aNode in: anIndex [
 PythonLanguage class >> traceScope [
 
 	^ #projectAndLibraries
+]
+
+{ #category : 'settings' }
+PythonLanguage class >> useAgent [
+	"true (default): the agent scripts/d3_agent.py is injected in the debuggee.
+	 false: the trace is collected through the DAP requests only."
+
+	^ useAgent ifNil: [ true ]
+]
+
+{ #category : 'settings' }
+PythonLanguage class >> useAgent: aBoolean [
+
+	useAgent := aBoolean
 ]

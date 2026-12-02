@@ -15,6 +15,31 @@ Class {
 	#package : 'StackCollector'
 }
 
+{ #category : 'accessing - debugger' }
+SupportedLanguage class >> agentInstallExpressionForProject: aProjectPath [
+	"Answer an expression which, evaluated once in the debuggee (context 'clipboard'),
+	 installs an agent reading values, receivers and native calls without running user code,
+	 and answers {""native_calls"": boolean, ""depth"": n} as JSON. nil if the language has
+	 none: values are then read by evaluating expressions through the adapter.
+	 See PythonLanguage and scripts/d3_agent.py."
+
+	^ nil
+]
+
+{ #category : 'accessing - debugger' }
+SupportedLanguage class >> agentReadExpressionFor: aJSONArrayOfExpressions [
+	"Answer an expression asking the agent to read the expressions, see agentInstallExpressionForProject:"
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'accessing - debugger' }
+SupportedLanguage class >> agentStepExpressionFor: aJSONRequest [
+	"Answer an expression sending a request to the agent at a stop, see agentInstallExpressionForProject:"
+
+	^ self subclassResponsibility
+]
+
 { #category : 'accessing' }
 SupportedLanguage class >> assignmentTargetNodeFor: aNode [
 	"Answer the AST node corresponding to the assignment target of the given assignment node.

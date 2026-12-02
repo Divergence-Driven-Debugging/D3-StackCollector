@@ -178,6 +178,30 @@ D3Value >> setClassName: aString hash: aHashString text: aText [
 	text := aText
 ]
 
+{ #category : 'json' }
+D3Value >> stonOn: aWriter [
+	"STON, and STONJSON, write me as the D3 web API serves a value (EchoObjectsResponse):
+	 the literal of a primitive value, a reference {kind, className, oid} for an object.
+	 The JSON trace does not use this: it writes asJson"
+
+	| literal |
+	unreadable ifNotNil: [
+		^ aWriter writeMap: (OrderedDictionary new
+				   at: 'kind' put: 'unreadable';
+				   at: 'reason' put: unreadable;
+				   yourself) ].
+	self isPrimitive ifTrue: [
+		literal := self literal.
+		^ literal == self
+			  ifTrue: [ text stonOn: aWriter ]
+			  ifFalse: [ literal stonOn: aWriter ] ].
+	aWriter writeMap: (OrderedDictionary new
+			 at: 'kind' put: 'reference';
+			 at: 'className' put: className;
+			 at: 'oid' put: self oid;
+			 yourself)
+]
+
 { #category : 'accessing' }
 D3Value >> text [
 	"The structural representation of the value (the key 'value' of the JSON)"

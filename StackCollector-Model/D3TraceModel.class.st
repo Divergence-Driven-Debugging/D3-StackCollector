@@ -133,6 +133,28 @@ D3TraceModel >> codebase: aDirectory [
 		self resolveSourcesIn: aDirectory ]
 ]
 
+{ #category : 'symbols' }
+D3TraceModel >> collectOccurrencesOf: anEntry into: aDictionary [
+	"As EchoTraceModel: the names of the calls, of their arguments, of the variables and
+	 the classes of the objects"
+
+	anEntry isMessage ifTrue: [
+		self record: anEntry selector nature: #method method: anEntry enclosingSelector value: nil id: anEntry id into: aDictionary.
+		anEntry arguments do: [ :each |
+			self record: each key nature: #argument method: anEntry selector value: each value id: anEntry id into: aDictionary.
+			self recordClassOf: each value method: anEntry selector id: anEntry id into: aDictionary ] ].
+	(anEntry isAssignment or: [ anEntry isDeletion ]) ifTrue: [
+		| method |
+		method := anEntry enclosingSelector.
+		anEntry targetsObject
+			ifTrue: [
+				self recordClassOf: anEntry object method: method id: anEntry id into: aDictionary.
+				self record: anEntry variable nature: #instanceVariable method: method value: (self newValueOf: anEntry) id: anEntry id into: aDictionary ]
+			ifFalse: [
+				self record: anEntry variable nature: #localVariable method: method value: (self newValueOf: anEntry) id: anEntry id into: aDictionary ].
+		self recordClassOf: (self newValueOf: anEntry) method: method id: anEntry id into: aDictionary ]
+]
+
 { #category : 'querying' }
 D3TraceModel >> countsByKind [
 	"kind -> number of entries"
@@ -161,6 +183,13 @@ D3TraceModel >> first [
 	"Where to start walking the trace with next, nextInCall..."
 
 	^ traces ifNotEmpty: [ traces first ] ifEmpty: [ nil ]
+]
+
+{ #category : 'querying' }
+D3TraceModel >> historyOf: aValue [
+	"The entries that refer to the object of aValue (a D3Value), in the order of the trace"
+
+	^ self select: [ :each | each referencedValues includes: aValue ]
 ]
 
 { #category : 'accessing' }
@@ -211,10 +240,66 @@ D3TraceModel >> newValueOf: anAssignmentOrDeletion [
 	^ anAssignmentOrDeletion isAssignment ifTrue: [ anAssignmentOrDeletion newValue ]
 ]
 
+{ #category : 'objects' }
+D3TraceModel >> objectWithOid: anOid at: anId [
+
+	^ (self objectsByOidAt: anId) at: anOid asString ifAbsent: [ nil ]
+]
+
+{ #category : 'objects' }
+D3TraceModel >> objectsAt: anId [
+
+	^ (self objectsByOidAt: anId) values asArray
+]
+
+{ #category : 'objects' }
+D3TraceModel >> objectsByOidAt: anId [
+	"The state of the objects at the entry anId (as EchoTraceModel): the assignments and
+	 deletions of their attributes and items, up to anId, replayed in order"
+
+	| states |
+	states := Dictionary new.
+	traces do: [ :each |
+		((each isAssignment or: [ each isDeletion ]) and: [
+			 each targetsObject and: [ each id <= anId ] ]) ifTrue: [
+			| state |
+			state := states
+				         at: each object oid asString
+				         ifAbsentPut: [
+				         D3ObjectState oid: each object oid className: each object className ].
+			each isAssignment
+				ifTrue: [ state at: each variable put: each newValue ]
+				ifFalse: [ state removeSlot: each variable ].
+			state step: anId ] ].
+	^ states
+]
+
 { #category : 'printing' }
 D3TraceModel >> printOn: aStream [
 
 	aStream nextPutAll: 'D3TraceModel('; print: traces size; nextPutAll: ' traces)'
+]
+
+{ #category : 'symbols' }
+D3TraceModel >> record: aName nature: aNature method: aMethod value: aValue id: anId into: aDictionary [
+
+	| occurrence |
+	aName ifNil: [ ^ self ].
+	occurrence := aDictionary
+		              at: { aName. aNature. aMethod }
+		              ifAbsentPut: [ D3SymbolOccurrence name: aName nature: aNature method: aMethod ].
+	occurrence countOnce.
+	occurrence addValue: aValue.
+	occurrence addTraceId: anId
+]
+
+{ #category : 'symbols' }
+D3TraceModel >> recordClassOf: aValue method: aMethod id: anId into: aDictionary [
+	"The class of an object (not of a primitive value)"
+
+	(aValue notNil and: [ aValue isPrimitive not and: [ aValue className notNil ] ])
+		ifTrue: [
+			self record: aValue className nature: #class method: aMethod value: nil id: anId into: aDictionary ]
 ]
 
 { #category : 'printing' }
@@ -275,6 +360,53 @@ D3TraceModel >> select: aBlock [
 D3TraceModel >> size [
 
 	^ traces size
+]
+
+{ #category : 'symbols' }
+D3TraceModel >> symbolOccurrences [
+	"The names seen in the trace, one occurrence per name, nature and method (as
+	 EchoTraceModel), sorted"
+
+	| occurrences |
+	occurrences := Dictionary new.
+	traces do: [ :each | self collectOccurrencesOf: each into: occurrences ].
+	^ occurrences values asSortedCollection: [ :a :b |
+		  a name = b name
+			  ifTrue: [
+				  a nature = b nature
+					  ifTrue: [ a method <= b method ]
+					  ifFalse: [ a nature <= b nature ] ]
+			  ifFalse: [ a name <= b name ] ]
+]
+
+{ #category : 'symbols' }
+D3TraceModel >> symbols [
+	"name -> the Set of its natures"
+
+	| symbols |
+	symbols := Dictionary new.
+	self symbolOccurrences do: [ :each |
+		(symbols at: each name ifAbsentPut: [ Set new ]) add: each nature ].
+	^ symbols
+]
+
+{ #category : 'symbols' }
+D3TraceModel >> symbolsInMethod: aSelector [
+
+	^ self symbolOccurrences select: [ :each | each method = aSelector ]
+]
+
+{ #category : 'symbols' }
+D3TraceModel >> symbolsOfNature: aNature [
+
+	^ (self symbolOccurrences select: [ :each | each nature = aNature ]) collect: [ :each | each name ]
+]
+
+{ #category : 'symbols' }
+D3TraceModel >> symbolsToJSON [
+	"The occurrences, as the D3 web API serves them (route symbols)"
+
+	^ STONJSON toStringPretty: (self symbolOccurrences collect: [ :each | each asJsonDictionary ]) asArray
 ]
 
 { #category : 'accessing' }

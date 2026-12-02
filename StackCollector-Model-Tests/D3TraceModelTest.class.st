@@ -147,6 +147,19 @@ D3TraceModelTest >> testGenerators [
 ]
 
 { #category : 'tests' }
+D3TraceModelTest >> testHistoryOfAnObject [
+
+	| counter history |
+	counter := (model traceAt: 11) receiver.
+	history := model historyOf: counter.
+	self assert: (history includes: (model traceAt: 14)).
+	self assert: (history includes: (model traceAt: 16)).
+	self assert: (history includes: (model traceAt: 67)).
+	self assert: (history allSatisfy: [ :each | each referencedValues includes: counter ]).
+	self deny: (history includes: (model traceAt: 20))
+]
+
+{ #category : 'tests' }
 D3TraceModelTest >> testImports [
 
 	| import module |
@@ -240,6 +253,17 @@ D3TraceModelTest >> testNativeCallsAndMutations [
 ]
 
 { #category : 'tests' }
+D3TraceModelTest >> testObjectsAtAStep [
+
+	| counter |
+	counter := (model traceAt: 11) receiver.
+	self assert: ((model objectWithOid: counter oid at: 14) at: 'count') literal equals: 0.
+	self assert: ((model objectWithOid: counter oid at: 67) at: 'count') literal equals: 2.
+	self assert: (model objectWithOid: counter oid at: 13) isNil.
+	self assert: (model objectsAt: 116) size equals: 1
+]
+
+{ #category : 'tests' }
 D3TraceModelTest >> testRoundTrip [
 
 	self assert: model asJsonArray equals: (STONJSON fromString: json).
@@ -252,6 +276,28 @@ D3TraceModelTest >> testSources [
 	model resolveSourcesIn: self class sampleFile parent / 'model'.
 	self assert: (model traceAt: 4) source equals: 'import helper'.
 	self assert: (model traceAt: 6) source equals: 'def double(x):'
+]
+
+{ #category : 'tests' }
+D3TraceModelTest >> testSymbols [
+	"As EchoTraceModel, for the route symbols of the D3 web API"
+
+	| symbols add json |
+	symbols := model symbols.
+	self assert: (symbols at: 'add') equals: #( #method ) asSet.
+	self assert: (symbols at: 'count') equals: #( #instanceVariable ) asSet.
+	self assert: (symbols at: 'counter') equals: #( #localVariable ) asSet.
+	self assert: ((symbols at: 'Counter') includes: #class).
+	self assert: ((symbols at: 'n') includes: #argument).
+	add := model symbolOccurrences detect: [ :each | each name = 'add' ].
+	self assert: add method equals: 'main'.
+	self assert: add count equals: 2.
+	self assert: add traceIds equals: #( 37 64 ).
+	self assert: ((model symbolsInMethod: '__init__') collect: [ :each | each name ]) asSet
+		equals: #( 'count' 'Counter' 'self' ) asSet.
+	json := STONJSON fromString: model symbolsToJSON.
+	self assert: json size equals: model symbolOccurrences size.
+	self assert: (json first keys asSet) equals: #( 'name' 'nature' 'method' 'valueClasses' 'count' 'traceIds' ) asSet
 ]
 
 { #category : 'tests' }
@@ -284,6 +330,27 @@ D3TraceModelTest >> testUnknownTypesAndKeysAreKept [
 	self assert: (other traceAt: 2) call identicalTo: (other traceAt: 1).
 	self assert: ((other traceAt: 1) extra at: 'new_key') equals: #( 1 2 ).
 	self assert: other asJsonArray equals: entries
+]
+
+{ #category : 'tests' }
+D3TraceModelTest >> testValuesForTheWebAPI [
+	"STONJSON writes a value as the D3 web API serves it (objects of EchoObjectsResponse)"
+
+	| counter |
+	counter := (model traceAt: 11) receiver.
+	self
+		assert: (STONJSON fromString: (STONJSON toString: counter))
+		equals: (Dictionary new
+				 at: 'kind' put: 'reference';
+				 at: 'className' put: 'Counter';
+				 at: 'oid' put: counter oid;
+				 yourself).
+	self assert: (STONJSON toString: (model traceAt: 14) newValue) equals: '0'.
+	self assert: (STONJSON toString: (model traceAt: 86) newValue) equals: '"two"'.
+	self assert: (STONJSON toString: (model traceAt: 15) returnValue) equals: 'null'.
+	self
+		assert: (STONJSON fromString: (STONJSON toString: (model objectsByOidAt: 67) values first slots))
+		equals: (Dictionary new at: 'count' put: 2; yourself)
 ]
 
 { #category : 'tests' }

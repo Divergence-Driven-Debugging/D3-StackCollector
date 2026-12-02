@@ -171,6 +171,61 @@ D3TraceModelTest >> testLocations [
 ]
 
 { #category : 'tests' }
+D3TraceModelTest >> testMovingForwardAndBackward [
+	"next and previous go through every entry, in the order of the trace"
+
+	| entry seen |
+	self assert: model first identicalTo: (model traceAt: 1).
+	self assert: model first previous isNil.
+	self assert: model last identicalTo: model end.
+	self assert: model last next isNil.
+	self assert: (model traceAt: 11) next identicalTo: (model traceAt: 12).
+	self assert: (model traceAt: 12) previous identicalTo: (model traceAt: 11).
+	seen := OrderedCollection new.
+	entry := model first.
+	[ entry notNil ] whileTrue: [
+		seen add: entry.
+		entry := entry next ].
+	self assert: seen asArray equals: model traces asArray.
+	entry := model last.
+	[ entry previous notNil ] whileTrue: [ entry := entry previous ].
+	self assert: entry identicalTo: model first.
+	self assert: (model traces allSatisfy: [ :each |
+			 each next isNil or: [ each next previous == each ] ])
+]
+
+{ #category : 'tests' }
+D3TraceModelTest >> testMovingInACall [
+	"nextInCall and previousInCall stay in the call, over the calls it made"
+
+	| init |
+	init := model traceAt: 11.
+	self assert: init nextInCall == (model traceAt: 16) description: 'over __init__'.
+	self assert: (model traceAt: 16) previousInCall identicalTo: init.
+	self assert: (model traceAt: 12) previousInCall isNil description: 'the start of __init__'.
+	self assert: (model traceAt: 15) nextInCall isNil description: 'the end of __init__'.
+	self assert: (model traceAt: 13) nextAfterCall == (model traceAt: 16) description: 'out of __init__'.
+	self assert: (model traceAt: 13) call == init description: 'back to the start of __init__'.
+	self assert: (model traceAt: 1) nextInCall identicalTo: model roots second.
+	self assert: model end previousInCall identicalTo: (model roots at: model roots size - 1).
+	self assert: (model traceAt: 1) nextAfterCall isNil
+]
+
+{ #category : 'tests' }
+D3TraceModelTest >> testMovingToTheNearest [
+
+	self
+		assert: (model first nextSatisfying: [ :each | each isAssignment ])
+		identicalTo: (model traceAt: 14).
+	self
+		assert: ((model traceAt: 67) previousSatisfying: [ :each |
+				 each isMessage and: [ each selector = 'add' ] ])
+		identicalTo: (model traceAt: 64).
+	self assert: (model first previousSatisfying: [ :each | true ]) isNil.
+	self assert: (model last nextSatisfying: [ :each | true ]) isNil
+]
+
+{ #category : 'tests' }
 D3TraceModelTest >> testNativeCallsAndMutations [
 
 	| append mutation |

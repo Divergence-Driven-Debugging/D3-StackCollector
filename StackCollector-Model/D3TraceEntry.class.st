@@ -349,6 +349,31 @@ D3TraceEntry >> next: anEntry [
 	next := anEntry
 ]
 
+{ #category : 'navigating' }
+D3TraceEntry >> nextAfterCall [
+	"The entry of the caller that follows the end of my call (step out); nil at the root"
+
+	^ (call isKindOf: D3TraceEntry) ifTrue: [ call nextInCall ]
+]
+
+{ #category : 'navigating' }
+D3TraceEntry >> nextInCall [
+	"The next entry of my call, after what the calls it made did (step over); nil at its end"
+
+	^ self siblingAt: 1
+]
+
+{ #category : 'navigating' }
+D3TraceEntry >> nextSatisfying: aBlock [
+	"The nearest entry after me for which aBlock is true, nil if none"
+
+	| current |
+	current := next.
+	[ current isNil or: [ aBlock value: current ] ] whileFalse: [
+		current := current next ].
+	^ current
+]
+
 { #category : 'accessing' }
 D3TraceEntry >> parent [
 	"As EchoTrace: the call I belong to"
@@ -368,6 +393,25 @@ D3TraceEntry >> previous: anEntry [
 	"Set by D3TraceModel when it loads the trace"
 
 	previous := anEntry
+]
+
+{ #category : 'navigating' }
+D3TraceEntry >> previousInCall [
+	"The previous entry of my call, before what the calls it made did (step back over);
+	 nil at its start"
+
+	^ self siblingAt: -1
+]
+
+{ #category : 'navigating' }
+D3TraceEntry >> previousSatisfying: aBlock [
+	"The nearest entry before me for which aBlock is true, nil if none"
+
+	| current |
+	current := previous.
+	[ current isNil or: [ aBlock value: current ] ] whileFalse: [
+		current := current previous ].
+	^ current
 ]
 
 { #category : 'printing' }
@@ -422,6 +466,23 @@ D3TraceEntry >> resolveLinksIn: aModel [
 	"Replace the ids of the entries I refer to by these entries"
 
 	call := aModel resolve: call
+]
+
+{ #category : 'navigating' }
+D3TraceEntry >> siblingAt: anOffset [
+	"The entry of my call anOffset entries after me (before if negative), nil out of it.
+	 The entries without call (the roots) are the siblings of each other"
+
+	| siblings index |
+	(call isKindOf: D3TraceEntry) ifFalse: [
+		| inRoots |
+		inRoots := [ :each | (each call isKindOf: D3TraceEntry) not ].
+		^ anOffset > 0
+			  ifTrue: [ self nextSatisfying: inRoots ]
+			  ifFalse: [ self previousSatisfying: inRoots ] ].
+	siblings := call children.
+	index := (siblings identityIndexOf: self) + anOffset.
+	^ (index between: 1 and: siblings size) ifTrue: [ siblings at: index ]
 ]
 
 { #category : 'accessing' }

@@ -38,3 +38,39 @@ PendingAssignmentTest >> testHasBeenPassedBy [
 	self assert: (aPendingAssignment hasBeenPassedBy: smallerDepth).
 	self deny: (aPendingAssignment hasBeenPassedBy: biggerDepth)
 ]
+
+{ #category : 'testing' }
+PendingAssignmentTest >> testIsBoundAtLineRequiresTheBody [
+
+	| with pending |
+	with := SourceConstruct new
+		        kind: #with startLine: 10 endLine: 12;
+		        bodyStart: 11 end: 12;
+		        yourself.
+	pending := PendingAssignment new
+		           lineNumber: 10;
+		           endLineNumber: 10;
+		           bodyConstruct: with;
+		           yourself.
+
+	self assert: (pending isBoundAtLine: 11).
+	"the with line runs again when the block exits: no new binding"
+	self deny: (pending isBoundAtLine: 13).
+	self assert: (PendingAssignment new isBoundAtLine: 99)
+]
+
+{ #category : 'testing' }
+PendingAssignmentTest >> testIsDoneAtLineCoversTheWholeStatement [
+
+	| pending |
+	pending := PendingAssignment new
+		           lineNumber: 10;
+		           endLineNumber: 12;
+		           yourself.
+
+	self deny: (pending isDoneAtLine: 10).
+	self deny: (pending isDoneAtLine: 12).
+	self assert: (pending isDoneAtLine: 13).
+	self assert: (pending isDoneAtLine: 9).
+	self assert: (PendingAssignment new lineNumber: 5; isDoneAtLine: 6)
+]

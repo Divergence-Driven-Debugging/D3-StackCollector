@@ -164,6 +164,27 @@ DAPTraceCollector >> callSiteIn: aParentFrame senderFrame: aSenderFrame [
 	^ self executedCodeForFrame: aSenderFrame
 ]
 
+{ #category : 'exceptions' }
+DAPTraceCollector >> checkExceptionHandledAt: aLine in: aTracedFrame [
+	"The exception in flight is handled when its frame, or a caller, executes a line which is
+	 not a finally clause (an except clause, or the line after a with that suppressed it)."
+
+	| handler |
+	aTracedFrame depth > (inFlightException at: 'depth') ifTrue: [ ^ self ].
+	handler := (self indexForFile: aTracedFrame file) ifNotNil: [ :index |
+		           index handlerKindAtLine: aLine ].
+	handler = #finally ifTrue: [ ^ self ].
+	self addTrace: ((self newTrace: 'exception_handled' in: aTracedFrame)
+			 at: 'exception_id' put: (inFlightException at: 'id');
+			 at: 'exception_class' put: (inFlightException at: 'class');
+			 at: 'executed_code'
+			 put: (self executedCodeAt: aTracedFrame file line: aLine);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself).
+	inFlightException := nil.
+	exceptionHandledNow := true
+]
+
 { #category : 'accessing' }
 DAPTraceCollector >> clientDap [
 
@@ -509,6 +530,17 @@ DAPTraceCollector >> initializeExecutionTracing [
 	^ event
 ]
 
+{ #category : 'collecting' }
+DAPTraceCollector >> installExceptionFilters [
+	"Installed once the entry point is reached, so that the exceptions raised while the
+	 interpreter starts are not traced."
+
+	supportedLanguage exceptionBreakpointFilters ifNotEmpty: [ :filters |
+		[ clientDap setExceptionFilters: filters ]
+			on: RequestFailedError
+			do: [ :ex |  ] ]
+]
+
 { #category : 'decisions' }
 DAPTraceCollector >> isDecision: aSourceConstruct stillPendingAt: aLine [
 	"Answer true while the frame is still in the header of aSourceConstruct (a condition
@@ -538,6 +570,18 @@ DAPTraceCollector >> isInsideSkippedCallAt: aDepth [
 
 	frames ifEmpty: [ ^ false ].
 	^ frames last isSkipped and: [ aDepth >= frames last depth ]
+]
+
+{ #category : 'exceptions' }
+DAPTraceCollector >> isPropagationOf: anExceptionClass at: aLine in: aTracedFrame [
+	"The adapter suspends again in each frame an exception goes through. Answer true if it is
+	 the exception in flight reaching aTracedFrame, rather than a new one."
+
+	inFlightException ifNil: [ ^ false ].
+	(inFlightException at: 'class') = anExceptionClass ifFalse: [ ^ false ].
+	^ aTracedFrame depth < (inFlightException at: 'depth') or: [
+		  aTracedFrame depth = (inFlightException at: 'depth') and: [
+			  aLine = (inFlightException at: 'line') ] ]
 ]
 
 { #category : 'agent' }
@@ -663,6 +707,26 @@ DAPTraceCollector >> noteFailure: anError [
 		 description includesSubstring: 'disconnected' ])
 		ifTrue: [ self noteEnd: 'terminated' message: nil ]
 		ifFalse: [ self noteEnd: 'error' message: description ]
+]
+
+{ #category : 'exceptions' }
+DAPTraceCollector >> processException: anInfo at: aFrame in: aTracedFrame [
+	"The debuggee stopped on an exception, raised in aTracedFrame or reaching it"
+
+	| line exceptionClass |
+	line := aFrame at: 'line'.
+	exceptionClass := anInfo at: 'exceptionId' ifAbsent: [ nil ].
+	self discardPendingsOf: aTracedFrame.
+	aTracedFrame interrupted: true.
+	(self isPropagationOf: exceptionClass at: line in: aTracedFrame)
+		ifTrue: [
+			inFlightException
+				at: 'depth' put: aTracedFrame depth;
+				at: 'line' put: line ]
+		ifFalse: [ self recordRaise: anInfo at: aFrame in: aTracedFrame ].
+	aTracedFrame
+		lastLine: line;
+		markStarted
 ]
 
 { #category : 'stepping' }
@@ -980,6 +1044,65 @@ DAPTraceCollector >> recordPending: aPendingAssignment of: aTracedFrame frameGon
 	(aBoolean and: [ newValue isNil ]) ifTrue: [
 		entry at: 'new_value_unavailable' put: true ].
 	self addTrace: entry
+]
+
+{ #category : 'exceptions' }
+DAPTraceCollector >> recordRaise: anInfo at: aFrame in: aTracedFrame [
+
+	| entry |
+	entry := (self newTrace: 'exception' in: aTracedFrame)
+		         at: 'exception_class'
+		         put: (anInfo at: 'exceptionId' ifAbsent: [ nil ]);
+		         at: 'description'
+		         put: (anInfo at: 'description' ifAbsent: [ nil ]);
+		         at: 'executed_code' put: (self executedCodeForFrame: aFrame);
+		         at: 'depth' put: aTracedFrame depth;
+		         yourself.
+	inFlightException ifNotNil: [
+		entry at: 'during_exception_id' put: (inFlightException at: 'id') ].
+	self addTrace: entry.
+	inFlightException := Dictionary new
+		                     at: 'id' put: (entry at: 'id');
+		                     at: 'class' put: (entry at: 'exception_class');
+		                     at: 'depth' put: aTracedFrame depth;
+		                     at: 'line' put: (aFrame at: 'line');
+		                     yourself
+]
+
+{ #category : 'exceptions' }
+DAPTraceCollector >> recordUncaughtException: anInfo [
+	"Nothing caught the exception: the program is about to end. Unwind the shadow stack
+	 and let the debuggee run until its end."
+
+	| rawId className |
+	rawId := (anInfo at: 'exceptionId' ifAbsent: [ '' ]) asString.
+	className := rawId substrings ifEmpty: [ nil ] ifNotEmpty: [ :words | words first ].
+	inFlightException ifNil: [
+		| entry |
+		entry := self addTrace: ((self
+				           newTrace: 'exception'
+				           in: (frames ifEmpty: [ nil ] ifNotEmpty: [ frames last ]))
+				          at: 'exception_class' put: className;
+				          at: 'description'
+				          put: (anInfo at: 'description' ifAbsent: [ nil ]);
+				          at: 'executed_code' put: nil;
+				          at: 'depth' put: nil;
+				          yourself).
+		inFlightException := Dictionary new
+			                     at: 'id' put: (entry at: 'id');
+			                     at: 'class' put: className;
+			                     at: 'depth' put: 0;
+			                     at: 'line' put: 0;
+			                     yourself ].
+	[ frames notEmpty ] whileTrue: [
+		self leaveFrameReturningTo: nil depth: 0 via: 'exception' ].
+	self addTrace: ((self newTrace: 'exception_uncaught' in: nil)
+			 at: 'exception_id' put: (inFlightException at: 'id');
+			 at: 'exception_class' put: (inFlightException at: 'class');
+			 at: 'description'
+			 put: (anInfo at: 'description' ifAbsent: [ nil ]);
+			 yourself).
+	finishing := true
 ]
 
 { #category : 'stepping' }

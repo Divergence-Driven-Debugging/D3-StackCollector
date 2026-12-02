@@ -227,6 +227,14 @@ DAPTraceCollector >> computeDepthOffsetFrom: aStack depth: aDepth [
 	depthOffset := aDepth - 1
 ]
 
+{ #category : 'source' }
+DAPTraceCollector >> constructsAt: aFrame [
+
+	^ (self indexForFile: (aFrame at: 'source' at: 'path' ifAbsent: [ nil ]))
+		  ifNil: [ #(  ) ]
+		  ifNotNil: [ :index | index constructsAtLine: (aFrame at: 'line') ]
+]
+
 { #category : 'frames' }
 DAPTraceCollector >> enterFrame: aFrame depth: aDepth senderFrame: aSenderFrameOrNil [
 
@@ -283,11 +291,31 @@ DAPTraceCollector >> enterFramesUpTo: aFrame depth: aDepth [
 ]
 
 { #category : 'helpers' }
+DAPTraceCollector >> executedCodeAt: aPath line: aNumber [
+
+	aPath ifNil: [ ^ nil ].
+	^ {
+		  ('file' -> (self formatPath: aPath)).
+		  ('line' -> aNumber) } asDictionary
+]
+
+{ #category : 'helpers' }
 DAPTraceCollector >> executedCodeForFrame: aFrame [
 
 	^ {
 		  ('file' -> (self formatPath: (aFrame at: 'source' at: 'path'))).
 		  ('line' -> (aFrame at: 'line')) } asDictionary
+]
+
+{ #category : 'helpers' }
+DAPTraceCollector >> executedCodeOf: aSourceConstruct in: aTracedFrame [
+	"The location of aSourceConstruct, with its column"
+
+	^ (self executedCodeAt: aTracedFrame file line: aSourceConstruct startLine)
+		  ifNotNil: [ :location |
+			  location
+				  at: 'column' put: aSourceConstruct startColumn;
+				  yourself ]
 ]
 
 { #category : 'collecting' }
@@ -383,6 +411,20 @@ DAPTraceCollector >> id [
 	^ result
 ]
 
+{ #category : 'source' }
+DAPTraceCollector >> indexForFile: aPath [
+	"Answer the SourceCodeIndex of the file aPath, parsed on first use, nil if it cannot be read"
+
+	aPath ifNil: [ ^ nil ].
+	^ sourceIndexes at: aPath ifAbsentPut: [
+		  [
+		  SourceCodeIndex
+			  source: aPath asFileReference contents
+			  language: supportedLanguage ]
+			  on: Error
+			  do: [ :ex | nil ] ]
+]
+
 { #category : 'initialization' }
 DAPTraceCollector >> initialize [
 
@@ -422,6 +464,28 @@ DAPTraceCollector >> initializeExecutionTracing [
 	self installExceptionFilters.
 	self installAgent.
 	^ event
+]
+
+{ #category : 'decisions' }
+DAPTraceCollector >> isDecision: aSourceConstruct stillPendingAt: aLine [
+	"Answer true while the frame is still in the header of aSourceConstruct (a condition
+	 split over several lines, the patterns of a match being tried)."
+
+	(aSourceConstruct headerIncludesLine: aLine) ifTrue: [ ^ true ].
+	aSourceConstruct kind = #match ifTrue: [
+		^ aSourceConstruct alternatives anySatisfy: [ :case |
+			  case headerIncludesLine: aLine ] ].
+	^ false
+]
+
+{ #category : 'stepping' }
+DAPTraceCollector >> isInProgress: aSourceConstruct in: aTracedFrame [
+	"Answer true if aSourceConstruct, met again on one of its lines, is the statement still
+	 being executed (a statement split over several lines can come back to its first line)
+	 rather than a new execution of it."
+
+	^ aTracedFrame pendingAssignments anySatisfy: [ :each |
+		  each sourceConstruct == aSourceConstruct ]
 ]
 
 { #category : 'frames' }
@@ -514,6 +578,32 @@ DAPTraceCollector >> noteFailure: anError [
 ]
 
 { #category : 'stepping' }
+DAPTraceCollector >> processLine: aFrame in: aTracedFrame reason: aReason exceptionInfo: anInfo [
+	"The debuggee stopped in the traced frame aTracedFrame"
+
+	| line |
+	line := aFrame at: 'line'.
+	exceptionHandledNow := false.
+	(self indexForFile: aTracedFrame file) ifNotNil: [ :index |
+		(index hasCallAtLine: line) ifTrue: [ nativeDrainNeeded := true ] ].
+	aReason = 'exception' ifTrue: [
+		^ self processException: anInfo at: aFrame in: aTracedFrame ].
+	"back on the line of a call, after its return: not a new line"
+	(aTracedFrame hasStarted and: [ line = aTracedFrame lastLine ]) ifTrue: [
+		^ self ].
+	inFlightException ifNotNil: [
+		self checkExceptionHandledAt: line in: aTracedFrame ].
+	aTracedFrame interrupted: false.
+	self resolvePendingsOf: aTracedFrame atLine: line.
+	aReason = 'function breakpoint' ifFalse: [
+		self recordLine: aFrame in: aTracedFrame ].
+	self registerConstructsAtLine: line of: aTracedFrame frame: aFrame.
+	aTracedFrame
+		lastLine: line;
+		markStarted
+]
+
+{ #category : 'stepping' }
 DAPTraceCollector >> processStop: anEvent [
 	"Trace what happened since the previous stop and answer how to resume:
 	 #stepIn, #stepOut or #continue"
@@ -579,6 +669,18 @@ DAPTraceCollector >> receiverOfFrame: aFrameOrNil [
 		            (each at: 'name') = clientDap backend instanceName ]
 		            ifNone: [ ^ nil ].
 	^ self hashVariable: variable in: (aFrameOrNil at: 'id')
+]
+
+{ #category : 'decisions' }
+DAPTraceCollector >> recordBranch: aSourceConstruct of: aTracedFrame outcome: anObject [
+
+	self addTrace: ((self newTrace: 'branch' in: aTracedFrame)
+			 at: 'kind' put: aSourceConstruct kind asString;
+			 at: 'condition' put: aSourceConstruct condition;
+			 at: 'outcome' put: anObject;
+			 at: 'executed_code' put: (self executedCodeOf: aSourceConstruct in: aTracedFrame);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself)
 ]
 
 { #category : 'frames' }
@@ -660,6 +762,41 @@ DAPTraceCollector >> recordEnd [
 ]
 
 { #category : 'traces' }
+DAPTraceCollector >> recordImport: aSourceConstruct of: aTracedFrame [
+
+	self addTrace: ((self newTrace: 'import' in: aTracedFrame)
+			 at: 'statement' put: aSourceConstruct condition;
+			 at: 'executed_code' put: (self executedCodeOf: aSourceConstruct in: aTracedFrame);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself)
+]
+
+{ #category : 'traces' }
+DAPTraceCollector >> recordLine: aFrame in: aTracedFrame [
+
+	self addTrace: ((self newTrace: 'line' in: aTracedFrame)
+			 at: 'executed_code' put: (self executedCodeForFrame: aFrame);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself)
+]
+
+{ #category : 'decisions' }
+DAPTraceCollector >> recordLoopExit: aSourceConstruct of: aTracedFrame reason: aString [
+
+	self addTrace: ((self newTrace: 'loop' in: aTracedFrame)
+			 at: 'kind' put: aSourceConstruct kind asString;
+			 at: 'event' put: 'exit';
+			 at: 'iterations'
+			 put: (aTracedFrame loopCountFor: aSourceConstruct);
+			 at: 'exit_reason' put: aString;
+			 at: 'condition' put: aSourceConstruct condition;
+			 at: 'executed_code' put: (self executedCodeOf: aSourceConstruct in: aTracedFrame);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself).
+	aTracedFrame removeLoop: aSourceConstruct
+]
+
+{ #category : 'traces' }
 DAPTraceCollector >> recordOutput: anEvent [
 
 	| body category |
@@ -688,6 +825,158 @@ DAPTraceCollector >> recordOutputs [
 		name = 'output' ifTrue: [ self recordOutput: event ].
 		name = 'exited' ifTrue: [
 			exitCode := event at: 'body' at: 'exitCode' ifAbsent: [ nil ] ] ]
+]
+
+{ #category : 'stepping' }
+DAPTraceCollector >> registerConstructsAtLine: aLine of: aTracedFrame frame: aFrame [
+	"Note what the line about to be executed will decide or bind"
+
+	| index constructs |
+	index := self indexForFile: aTracedFrame file.
+	constructs := (index isNil or: [
+		               supportedLanguage isExpressionFrameName: aTracedFrame name ])
+		              ifTrue: [ #(  ) ]
+		              ifFalse: [ index constructsAtLine: aLine ].
+	aTracedFrame lastConstructs: constructs.
+	constructs do: [ :each |
+		each isDecision ifTrue: [ aTracedFrame pendingDecision: each ].
+		(each kind = #import and: [ (self isInProgress: each in: aTracedFrame) not ])
+			ifTrue: [ self recordImport: each of: aTracedFrame ].
+		(withAssignments and: [ (self isInProgress: each in: aTracedFrame) not ]) ifTrue: [
+			each isBinding ifTrue: [
+				self
+					pushBindingsOf: each
+					in: aTracedFrame
+					frame: aFrame
+					loop: nil ].
+			each kind = #for ifTrue: [
+				self
+					pushBindingsOf: each
+					in: aTracedFrame
+					frame: aFrame
+					loop: each ].
+			each kind = #delete ifTrue: [
+				self pushDeletionsOf: each in: aTracedFrame frame: aFrame ] ] ]
+]
+
+{ #category : 'decisions' }
+DAPTraceCollector >> resolveDecision: aSourceConstruct of: aTracedFrame atLine: aLineOrNil [
+	"aLineOrNil is the next line executed by the frame after the header of aSourceConstruct,
+	 nil if the frame returned"
+
+	aSourceConstruct isLoop ifTrue: [
+		^ self resolveLoop: aSourceConstruct of: aTracedFrame atLine: aLineOrNil ].
+	aSourceConstruct kind = #match ifTrue: [
+		^ self resolveMatch: aSourceConstruct of: aTracedFrame atLine: aLineOrNil ].
+	self
+		recordBranch: aSourceConstruct
+		of: aTracedFrame
+		outcome: (aSourceConstruct isSingleLine
+				 ifTrue: [ 'unknown' ]
+				 ifFalse: [
+					 aLineOrNil notNil and: [
+						 aSourceConstruct bodyIncludesLine: aLineOrNil ] ])
+]
+
+{ #category : 'decisions' }
+DAPTraceCollector >> resolveLoop: aSourceConstruct of: aTracedFrame atLine: aLineOrNil [
+
+	| iterates |
+	aSourceConstruct isSingleLine ifTrue: [
+		aTracedFrame pendingAssignments removeAllSuchThat: [ :each |
+			each loopConstruct == aSourceConstruct ].
+		^ self
+			  recordLoopExit: aSourceConstruct
+			  of: aTracedFrame
+			  reason: 'unknown' ].
+	iterates := aLineOrNil notNil and: [
+		            aSourceConstruct bodyIncludesLine: aLineOrNil ].
+	iterates ifFalse: [
+		aTracedFrame pendingAssignments removeAllSuchThat: [ :each |
+			each loopConstruct == aSourceConstruct ].
+		^ self
+			  recordLoopExit: aSourceConstruct
+			  of: aTracedFrame
+			  reason: (aSourceConstruct kind = #for
+					   ifTrue: [ 'exhausted' ]
+					   ifFalse: [ 'condition' ]) ].
+
+	self addTrace: ((self newTrace: 'loop' in: aTracedFrame)
+			 at: 'kind' put: aSourceConstruct kind asString;
+			 at: 'event' put: 'iteration';
+			 at: 'iteration' put: (aTracedFrame incrementLoop: aSourceConstruct);
+			 at: 'condition' put: aSourceConstruct condition;
+			 at: 'executed_code' put: (self executedCodeOf: aSourceConstruct in: aTracedFrame);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself).
+	"the loop variables are bound at each iteration"
+	(aTracedFrame pendingAssignments select: [ :each |
+		 each loopConstruct == aSourceConstruct ]) do: [ :pending |
+		aTracedFrame pendingAssignments remove: pending.
+		self
+			recordPending: pending
+			of: aTracedFrame
+			frameGone: false
+			inFrame: nil ]
+]
+
+{ #category : 'decisions' }
+DAPTraceCollector >> resolveMatch: aSourceConstruct of: aTracedFrame atLine: aLineOrNil [
+
+	| index |
+	index := aLineOrNil
+		         ifNil: [ 0 ]
+		         ifNotNil: [
+			         aSourceConstruct alternatives findFirst: [ :case |
+				         case bodyIncludesLine: aLineOrNil ] ].
+	self addTrace: ((self newTrace: 'branch' in: aTracedFrame)
+			 at: 'kind' put: 'match';
+			 at: 'condition' put: aSourceConstruct condition;
+			 at: 'outcome' put: (index = 0
+					  ifTrue: [ false ]
+					  ifFalse: [ index ]);
+			 at: 'pattern' put: (index = 0
+					  ifTrue: [ nil ]
+					  ifFalse: [ (aSourceConstruct alternatives at: index) condition ]);
+			 at: 'executed_code' put: (self executedCodeOf: aSourceConstruct in: aTracedFrame);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself)
+]
+
+{ #category : 'stepping' }
+DAPTraceCollector >> resolvePendingsOf: aTracedFrame atLine: aLine [
+	"aTracedFrame executes aLine, a new line: what its previous line was waiting for is known"
+
+	"1. the bindings of the previous statement"
+	aTracedFrame pendingAssignments copy do: [ :pending |
+		(pending loopConstruct isNil and: [ pending isDoneAtLine: aLine ])
+			ifTrue: [
+				aTracedFrame pendingAssignments remove: pending.
+				(pending isBoundAtLine: aLine) ifTrue: [
+					self
+						recordPending: pending
+						of: aTracedFrame
+						frameGone: false
+						inFrame: nil ] ] ].
+
+	"2. the condition or the loop header of the previous line"
+	aTracedFrame pendingDecision ifNotNil: [ :decision |
+		(self isDecision: decision stillPendingAt: aLine) ifFalse: [
+			aTracedFrame pendingDecision: nil.
+			self resolveDecision: decision of: aTracedFrame atLine: aLine ] ].
+
+	"3. the loops left without going through their header"
+	aTracedFrame activeLoops reverse do: [ :each |
+		(each key loopIncludesLine: aLine) ifFalse: [
+			self
+				recordLoopExit: each key
+				of: aTracedFrame
+				reason: (aTracedFrame lastLineWasBreak
+						 ifTrue: [ 'break' ]
+						 ifFalse: [
+							 exceptionHandledNow
+								 ifTrue: [ 'exception' ]
+								 ifFalse: [ 'jump' ] ]) ] ]
 ]
 
 { #category : 'stepping' }

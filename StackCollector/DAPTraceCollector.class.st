@@ -142,6 +142,66 @@ DAPTraceCollector >> argumentsAndReceiverOf: aTracedFrame frame: aFrame [
 ]
 
 { #category : 'agent' }
+DAPTraceCollector >> askAgentAt: aFrame depth: aDepth [
+	"A single request per stop. The agent answers the native calls made since the previous
+	 stop, the values read when a frame returned, and what this stop needs from the frame
+	 aFrame: the values of the targets of the pending and new bindings, the receiver and the
+	 arguments of a new frame, the values just returned. It also watches the assignments of
+	 this line: if the frame returns right after them, their new value is read at its return."
+
+	| record traced reads watch request |
+	agentAnswer := nil.
+	agentFrameId := nil.
+	pythonCallSites := OrderedCollection new.
+	agentEnabled ifFalse: [ ^ self ].
+	record := frames reverse
+		          detect: [ :each |
+			          each frameId = (aFrame at: 'id') and: [ each depth = aDepth ] ]
+		          ifNone: [ nil ].
+	traced := (self shouldSkipFrame: aFrame) not and: [
+		          (supportedLanguage isExpressionFrameName: (aFrame at: 'name')) not ].
+	reads := Set new.
+	watch := OrderedCollection new.
+	record ifNotNil: [
+		record pendingAssignments do: [ :each |
+			reads addAll: (self expressionsToReadFor: each expression) ] ].
+	(traced and: [ withAssignments ]) ifTrue: [
+		(self constructsAt: aFrame) do: [ :construct |
+			(construct isBinding or: [ #( #for #delete ) includes: construct kind ])
+				ifTrue: [
+					construct targets do: [ :target |
+						reads addAll: (self expressionsToReadFor: target) ].
+					construct kind = #assignment ifTrue: [
+						watch addAll: construct targets ] ] ] ].
+	request := Dictionary new
+		           at: 'frame' put: (Dictionary new
+				            at: 'name' put: (aFrame at: 'name');
+				            at: 'line' put: (aFrame at: 'line');
+				            at: 'id' put: (aFrame at: 'id') printString;
+				            yourself);
+		           at: 'reads' put: reads asArray;
+		           at: 'call' put: record isNil;
+		           at: 'caller' put: frames isEmpty;
+		           at: 'returns' put: (frames notEmpty and: [
+					            frames last depth >= aDepth and: [
+						            record ~~ frames last ] ]);
+		           at: 'watch' put: (Dictionary new
+				            at: 'id' put: (aFrame at: 'id') printString;
+				            at: 'expressions' put: watch asArray;
+				            yourself);
+		           yourself.
+	agentAnswer := [
+	               STONJSON fromString: ((clientDap
+			                 evaluate: (supportedLanguage agentStepExpressionFor:
+					                  (STONJSON toString: request))
+			                 frameId: (aFrame at: 'id')
+			                 context: 'clipboard') at: 'result') ]
+		               on: Error
+		               do: [ :ex | nil ].
+	agentAnswer ifNotNil: [ agentFrameId := aFrame at: 'id' ]
+]
+
+{ #category : 'agent' }
 DAPTraceCollector >> baseOf: aTarget [
 	"Answer the object part of an assignment target (self in self.items[0]), nil for a plain name"
 
@@ -530,6 +590,29 @@ DAPTraceCollector >> initializeExecutionTracing [
 	^ event
 ]
 
+{ #category : 'agent' }
+DAPTraceCollector >> installAgent [
+	"Install the agent of the language in the debuggee, if it has one (see
+	 SupportedLanguage class>>agentInstallExpressionForProject:). Without it, values are
+	 read by evaluating expressions through the adapter."
+
+	| expression body answer |
+	expression := supportedLanguage agentInstallExpressionForProject:
+		              projectPath fullName.
+	expression ifNil: [ ^ self ].
+	[
+	body := clientDap currentFrameBody.
+	nativeBaseDepth := body at: 'totalFrames'.
+	answer := STONJSON fromString: ((clientDap
+			            evaluate: expression
+			            frameId: ((body at: 'stackFrames') first at: 'id')
+			            context: 'clipboard') at: 'result').
+	agentNativeCalls := answer at: 'native_calls' ifAbsent: [ false ].
+	agentEnabled := true ]
+		on: Error
+		do: [ :ex | agentEnabled := false ]
+]
+
 { #category : 'collecting' }
 DAPTraceCollector >> installExceptionFilters [
 	"Installed once the entry point is reached, so that the exceptions raised while the
@@ -638,6 +721,24 @@ DAPTraceCollector >> maxSteps: aNumber [
 	"Stop the collection after aNumber steps (nil: no limit)"
 
 	maxSteps := aNumber
+]
+
+{ #category : 'native calls' }
+DAPTraceCollector >> nativeCallsFromAgent [
+	"Answer the native calls collected by the agent since the previous stop, with their depth
+	 converted to the depth of the adapter stack. The agent counted its depths like the
+	 adapter, up to a constant: calibrated on the frame where it was installed. Not on the
+	 current stop: after a return, the adapter shows the caller while the callee is still on
+	 the stack."
+
+	| offset |
+	(agentAnswer isNil or: [ agentNativeCalls not ]) ifTrue: [
+		^ OrderedCollection new ].
+	offset := nativeBaseDepth - (agentAnswer at: 'depth').
+	^ ((agentAnswer at: 'calls' ifAbsent: [ #(  ) ]) collect: [ :each |
+		   each
+			   at: 'depth' put: (each at: 'depth') + offset;
+			   yourself ]) asOrderedCollection
 ]
 
 { #category : 'assignments' }
@@ -842,6 +943,21 @@ DAPTraceCollector >> pushDeletionsOf: aSourceConstruct in: aTracedFrame frame: a
 				 frame: aFrame) ]
 ]
 
+{ #category : 'agent' }
+DAPTraceCollector >> readWithAgent: anExpression in: aFrameId [
+
+	| answer |
+	answer := [
+	          STONJSON fromString: ((clientDap
+			            evaluate: (supportedLanguage agentReadExpressionFor:
+					             (STONJSON toString: { anExpression }))
+			            frameId: aFrameId
+			            context: 'clipboard') at: 'result') ]
+		          on: Error
+		          do: [ :ex | ^ nil ].
+	^ self valueFromAgent: (answer at: anExpression ifAbsent: [ nil ])
+]
+
 { #category : 'frames' }
 DAPTraceCollector >> receiverOfFrame: aFrameOrNil [
 
@@ -852,6 +968,21 @@ DAPTraceCollector >> receiverOfFrame: aFrameOrNil [
 		            (each at: 'name') = clientDap backend instanceName ]
 		            ifNone: [ ^ nil ].
 	^ self hashVariable: variable in: (aFrameOrNil at: 'id')
+]
+
+{ #category : 'native calls' }
+DAPTraceCollector >> recordAgentEvent: aDictionary [
+	"An event recorded by the agent between two stops: a native call (traced), the call of a
+	 Python function (its frame is traced by the debugger: only its call site is kept, for the
+	 column of its message), a yield of a generator"
+
+	| kind |
+	kind := aDictionary at: 'kind' ifAbsent: [ 'native' ].
+	kind = 'python' ifTrue: [ ^ pythonCallSites add: aDictionary ].
+	kind = 'yield' ifTrue: [ ^ self recordYield: aDictionary ].
+	self recordNativeCall: aDictionary.
+	(supportedLanguage isOutputCallName: (aDictionary at: 'name')) ifTrue: [
+		self recordOutputs ]
 ]
 
 { #category : 'decisions' }
@@ -979,6 +1110,76 @@ DAPTraceCollector >> recordLoopExit: aSourceConstruct of: aTracedFrame reason: a
 	aTracedFrame removeLoop: aSourceConstruct
 ]
 
+{ #category : 'native calls' }
+DAPTraceCollector >> recordNativeCall: aDictionary [
+	"Trace a call to native code, collected in the debuggee by the native call collector"
+
+	| caller name receiver arguments message |
+	caller := self frameAtDepth: (aDictionary at: 'depth').
+	name := aDictionary at: 'name'.
+	receiver := self valueFromAgent: (aDictionary at: 'recv' ifAbsent: [ nil ]).
+	arguments := (aDictionary at: 'arg0' ifAbsent: [ nil ])
+		             ifNil: [ #(  ) ]
+		             ifNotNil: [ :value |
+			             {
+				             (Dictionary new
+					              at: 'name' put: 'arg0';
+					              at: 'value' put: (self valueFromAgent: value);
+					              yourself) } ].
+	message := self newTrace: 'message' in: caller.
+	"a Python function of a file where the debugger never stops is not native: it is hidden.
+	 Neither has a return entry."
+	(aDictionary at: 'hidden' ifAbsent: [ false ])
+		ifTrue: [
+			message
+				at: 'hidden' put: true;
+				at: 'traced' put: false ]
+		ifFalse: [ message at: 'native' put: true ].
+	message
+		at: 'message_name' put: name;
+		at: 'sender' put: (caller ifNotNil: [ caller receiver ]);
+		at: 'receiver' put: receiver;
+		at: 'args' put: arguments;
+		at: 'executed_code' put: ((self
+				  executedCodeAt: (aDictionary at: 'file')
+				  line: (aDictionary at: 'line'))
+				 at: 'column' put: (aDictionary at: 'column' ifAbsent: [ nil ]);
+				 yourself);
+		at: 'depth' put: (aDictionary at: 'depth') + 1.
+	self addTrace: message.
+
+	(supportedLanguage isMutatorName: name) ifFalse: [ ^ self ].
+	"the receiver of a builtin function (setattr) is its module: the object is its argument"
+	self addTrace: ((self newTrace: 'mutation' in: caller)
+			 at: 'object' put: ((receiver notNil and: [
+						   (receiver at: 'class' ifAbsent: [ nil ]) ~= 'module' ])
+					  ifTrue: [ receiver ]
+					  ifFalse: [
+						  arguments
+							  ifEmpty: [ nil ]
+							  ifNotEmpty: [ arguments first at: 'value' ] ]);
+			 at: 'method' put: name;
+			 at: 'message_id' put: (message at: 'id');
+			 at: 'executed_code' put: (message at: 'executed_code');
+			 at: 'depth' put: (aDictionary at: 'depth');
+			 yourself)
+]
+
+{ #category : 'native calls' }
+DAPTraceCollector >> recordNativeCalls: aCollection from: aDepth [
+	"Trace, in their order, the native calls made at aDepth or deeper, and remove them from aCollection"
+
+	| remaining |
+	remaining := OrderedCollection new.
+	aCollection do: [ :each |
+		(each at: 'depth') >= aDepth
+			ifTrue: [ self recordAgentEvent: each ]
+			ifFalse: [ remaining add: each ] ].
+	aCollection
+		removeAll;
+		addAll: remaining
+]
+
 { #category : 'traces' }
 DAPTraceCollector >> recordOutput: anEvent [
 
@@ -1103,6 +1304,27 @@ DAPTraceCollector >> recordUncaughtException: anInfo [
 			 put: (anInfo at: 'description' ifAbsent: [ nil ]);
 			 yourself).
 	finishing := true
+]
+
+{ #category : 'generators' }
+DAPTraceCollector >> recordYield: aDictionary [
+
+	| frameId generator value |
+	frameId := aDictionary at: 'frame'.
+	generator := frames
+		             detect: [ :each | each frameId printString = frameId ]
+		             ifNone: [ self frameAtDepth: (aDictionary at: 'depth') ].
+	value := self valueFromAgent: (aDictionary at: 'value' ifAbsent: [ nil ]).
+	generator ifNotNil: [ generator yielded: value atStep: stepCount ].
+	self addTrace: ((self newTrace: 'yield' in: generator)
+			 at: 'value' put: value;
+			 at: 'executed_code' put: ((self
+					   executedCodeAt: (aDictionary at: 'file')
+					   line: (aDictionary at: 'line'))
+					  at: 'column' put: (aDictionary at: 'column' ifAbsent: [ nil ]);
+					  yourself);
+			 at: 'depth' put: (aDictionary at: 'depth');
+			 yourself)
 ]
 
 { #category : 'stepping' }
@@ -1416,6 +1638,16 @@ DAPTraceCollector >> transformVariables: aDictionary with: aReceiverFrameId [
 		  at: 'value'
 		  put: (self hashVariable: aDictionary in: aReceiverFrameId);
 		  yourself
+]
+
+{ #category : 'agent' }
+DAPTraceCollector >> valueFromAgent: aDictionary [
+	"The agent describes a value as {class, hash, value}, {missing: true} when it has no value
+	 (yet), {unreadable: reason} when reading it would have run user code"
+
+	aDictionary ifNil: [ ^ nil ].
+	(aDictionary at: 'missing' ifAbsent: [ false ]) == true ifTrue: [ ^ nil ].
+	^ aDictionary
 ]
 
 { #category : 'agent' }

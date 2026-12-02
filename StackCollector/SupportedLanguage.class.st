@@ -23,6 +23,14 @@ SupportedLanguage class >> assignmentTargetNodeFor: aNode [
 	^ self subclassResponsibility
 ]
 
+{ #category : 'accessing - source' }
+SupportedLanguage class >> callNodeTypes [
+	"Answer the AST node types of a call expression. A line holding one of them may call
+	 native code, invisible to the debugger, see agentInstallExpressionForProject:"
+
+	^ #(  )
+]
+
 { #category : 'actions' }
 SupportedLanguage class >> createClientForProject: aProjectPath withEntryPoint: aFilePath atPort: aNumber [
 	"Create a DAP client configured to debug the source located at aProjectPath with entry point at aFilePath
@@ -79,4 +87,14 @@ SupportedLanguage class >> shouldSkipForPath: aPath inProject: aProjectPath [
 	 languages which do not override this keep their previous behaviour."
 
 	^ self shouldSkipForPath: aPath
+]
+
+{ #category : 'accessing - source' }
+SupportedLanguage class >> sourceConstructFor: aNode in: aSourceCodeIndex [
+	"Answer a SourceConstruct describing aNode if it is a control flow construct (condition,
+	 loop, match, exception handler) or a binding other than a plain assignment (loop
+	 variable, with/except alias, deletion, import). Answer nil otherwise.
+	 Default: no construct, only plain assignments are detected."
+
+	^ nil
 ]

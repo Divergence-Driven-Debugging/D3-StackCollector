@@ -92,12 +92,6 @@ DAPTraceCollector class >> collectStackWithoutAssignmentsFrom: aDAPClient for: a
 	^ collector getExecutionTracesWithoutAssignments
 ]
 
-{ #category : 'helpers' }
-DAPTraceCollector >> addCallTraceTo: traces depth: aNumber [
-
-	traces addAll: (self currentCallTracesAtDepth: aNumber)
-]
-
 { #category : 'traces' }
 DAPTraceCollector >> addTrace: aDictionary [
 	"The depths are kept as the adapter counts them (with the frames of runpy and debugpy);
@@ -110,18 +104,52 @@ DAPTraceCollector >> addTrace: aDictionary [
 	^ aDictionary
 ]
 
-{ #category : 'helpers' }
-DAPTraceCollector >> argumentsForFrame: aReceiverFrame [
+{ #category : 'generators' }
+DAPTraceCollector >> agentReturnedValueOf: aTracedFrame [
+	"The value returned by aTracedFrame, read by the agent at its return, nil if it did not return"
 
-	| variableReference |
-	variableReference := (clientDap scopesForFrame:
-		                      (aReceiverFrame at: 'id')) first at:
-		                     'variablesReference'.
+	agentAnswer ifNil: [ ^ nil ].
+	^ (agentAnswer at: 'returned' ifAbsent: [ Dictionary new ])
+		  at: aTracedFrame frameId printString
+		  ifAbsent: [ nil ]
+]
 
-	^ (clientDap variablesForReference: variableReference)
-		  select: [ :each | (each at: 'type') isNotEmpty ]
-		  thenCollect: [ :each |
-			  self transformVariables: each with: (aReceiverFrame at: 'id') ]
+{ #category : 'frames' }
+DAPTraceCollector >> argumentsAndReceiverOf: aTracedFrame frame: aFrame [
+	"Without agent: the arguments are the variables of the frame when it starts, the receiver
+	 its self/this variable"
+
+	| frameId variables receiverVariable |
+	frameId := aFrame at: 'id'.
+	variables := self variablesOfFrame: frameId.
+	receiverVariable := variables
+		                    detect: [ :each |
+		                    (each at: 'name') = clientDap backend instanceName ]
+		                    ifNone: [ nil ].
+	aTracedFrame
+		receiver: (self hashVariable: receiverVariable in: frameId);
+		receiverClassName:
+			(receiverVariable ifNotNil: [ receiverVariable at: 'type' ifAbsent: [ nil ] ]).
+	^ (variables select: [ :each |
+		   (each at: 'type' ifAbsent: [ '' ]) isNotEmpty ]) collect: [ :each |
+		  each == receiverVariable
+			  ifTrue: [
+				  Dictionary new
+					  at: 'name' put: (each at: 'name');
+					  at: 'value' put: aTracedFrame receiver;
+					  yourself ]
+			  ifFalse: [ self transformVariables: each with: frameId ] ]
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> callSiteIn: aParentFrame senderFrame: aSenderFrame [
+	"Answer the location of the call of a new frame: the current line of its caller"
+
+	aParentFrame ifNotNil: [
+		^ self executedCodeAt: aParentFrame file line: aParentFrame lastLine ].
+	aSenderFrame ifNil: [ ^ nil ].
+	(aSenderFrame at: 'source' ifAbsent: [ nil ]) ifNil: [ ^ nil ].
+	^ self executedCodeForFrame: aSenderFrame
 ]
 
 { #category : 'accessing' }
@@ -134,6 +162,37 @@ DAPTraceCollector >> clientDap [
 DAPTraceCollector >> clientDap: aDAPClient [
 
 	clientDap := aDAPClient
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> closeFrame: aTracedFrame returningTo: aFrameOrNil via: aString [
+	"aTracedFrame is left: complete or drop what was waiting for its next line"
+
+	aTracedFrame isSkipped ifTrue: [ ^ self ].
+
+	"the statement of the last line completed if the frame returned normally, or if an
+	 exception left the frame after it (a finally clause), not if it interrupted it"
+	aTracedFrame pendingAssignments copy do: [ :pending |
+		((aString = 'return' or: [
+			  aString = 'exception' and: [ aTracedFrame isInterrupted not ] ])
+			 and: [
+			 pending loopConstruct isNil and: [ pending bodyConstruct isNil ] ])
+			ifTrue: [
+			self
+				recordPending: pending
+				of: aTracedFrame
+				frameGone: true
+				inFrame: aFrameOrNil ] ].
+	aTracedFrame pendingAssignments removeAll.
+
+	"a condition of the last line: its body did not run"
+	aTracedFrame pendingDecision ifNotNil: [ :decision |
+		aTracedFrame pendingDecision: nil.
+		aString = 'return' ifTrue: [
+			self resolveDecision: decision of: aTracedFrame atLine: nil ] ].
+
+	aTracedFrame activeLoops reverse do: [ :each |
+		self recordLoopExit: each key of: aTracedFrame reason: aString ]
 ]
 
 { #category : 'collecting' }
@@ -152,26 +211,75 @@ DAPTraceCollector >> collectWithAssignments: aBoolean [
 	^ traces
 ]
 
-{ #category : 'helpers' }
-DAPTraceCollector >> currentCallTracesAtDepth: aNumber [
+{ #category : 'frames' }
+DAPTraceCollector >> computeDepthOffsetFrom: aStack depth: aDepth [
+	"The depth 0 is the module of the entry point: the outermost frame running the top level
+	 code of a traced module. Whatever the entry (a main breakpoint or the first line), the
+	 frames below it (runpy, debugpy) and the version of Python, main is then at depth 1."
 
-	| frames senderFrame receiverFrame arguments |
-	frames := clientDap stackFrames: clientDap mainThreadId.
-	senderFrame := frames second.
-	receiverFrame := frames first.
+	"aStack is top first: from the bottom, the frame of index i is at depth i"
+	aStack reverse doWithIndex: [ :frame :index |
+		((supportedLanguage isModuleFrameName: (frame at: 'name')) and: [
+			 (self shouldSkipFrame: frame) not ]) ifTrue: [
+			depthOffset := index + (aDepth - aStack size).
+			^ self ] ].
+	"no module frame: the root of the trace is at depth 1"
+	depthOffset := aDepth - 1
+]
 
-	arguments := self argumentsForFrame: receiverFrame.
-	
-	^ {
-		  (self
-			   getMessageFrom: receiverFrame
-			   and: senderFrame
-			   withArguments: arguments
-			   atDepth: aNumber).
-		  (self
-			   getMethodFrom: receiverFrame
-			   and: senderFrame
-			   atDepth: aNumber) }
+{ #category : 'frames' }
+DAPTraceCollector >> enterFrame: aFrame depth: aDepth senderFrame: aSenderFrameOrNil [
+
+	| parent record |
+	parent := frames ifEmpty: [ nil ] ifNotEmpty: [ frames last ].
+	record := TracedFrame new
+		          frameId: (aFrame at: 'id');
+		          name: (aFrame at: 'name');
+		          depth: aDepth;
+		          file: (aFrame at: 'source' at: 'path' ifAbsent: [ nil ]);
+		          lastLine: (aFrame at: 'line');
+		          yourself.
+	(self shouldSkipFrame: aFrame) ifTrue: [ record beSkipped ].
+	record inImport: (parent notNil and: [ parent inImport ]).
+	(parent isNil and: [ started and: [ record isSkipped not ] ]) ifTrue: [
+		record beOuter ].
+	(parent notNil and: [ supportedLanguage isModuleFrameName: record name ])
+		ifTrue: [
+			record
+				isImport: true;
+				inImport: true ].
+	(self suspendedGeneratorResumedBy: aFrame) ifNotNil: [ :suspended |
+		record resumeFrom: suspended ].
+	(self shouldTraceCallOf: record parent: parent) ifTrue: [
+		self
+			recordCallOf: record
+			frame: aFrame
+			parent: parent
+			senderFrame: aSenderFrameOrNil ].
+	frames addLast: record.
+	started := true
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> enterFramesUpTo: aFrame depth: aDepth [
+	"Push the frames between the current top of the shadow stack and aFrame, at aDepth.
+	 Usually a single one, the callee; the whole stack is needed for the root of the trace,
+	 whose caller is not known yet."
+
+	| baseDepth count stack |
+	baseDepth := frames isEmpty
+		             ifTrue: [ aDepth - 1 ]
+		             ifFalse: [ frames last depth ].
+	count := aDepth - baseDepth.
+	(count = 1 and: [ frames notEmpty ]) ifTrue: [
+		^ self enterFrame: aFrame depth: aDepth senderFrame: nil ].
+	stack := clientDap stackFrames: clientDap mainThreadId.
+	started ifFalse: [ self computeDepthOffsetFrom: stack depth: aDepth ].
+	count to: 1 by: -1 do: [ :index |
+		self
+			enterFrame: (stack at: index ifAbsent: [ aFrame ])
+			depth: aDepth - index + 1
+			senderFrame: (stack at: index + 1 ifAbsent: [ nil ]) ]
 ]
 
 { #category : 'helpers' }
@@ -203,6 +311,13 @@ DAPTraceCollector >> formatPath: aString [
 	^ (aString asPath relativeToPath: projectPath) fullName
 ]
 
+{ #category : 'frames' }
+DAPTraceCollector >> frameAtDepth: aNumber [
+
+	frames reverseDo: [ :each | each depth = aNumber ifTrue: [ ^ each ] ].
+	^ frames ifEmpty: [ nil ] ifNotEmpty: [ frames last ]
+]
+
 { #category : 'accessing' }
 DAPTraceCollector >> getExecutionTraces [
 	"Return the execution trace from the dap client connected to a debugger"
@@ -215,51 +330,6 @@ DAPTraceCollector >> getExecutionTracesWithoutAssignments [
 	"Return the execution trace, without the assignments, from the dap client connected to a debugger"
 
 	^ self collectWithAssignments: false
-]
-
-{ #category : 'helpers' }
-DAPTraceCollector >> getMessageFrom: aReceiverFrame and: aSenderFrame withArguments: aCollectionOfVariables atDepth: aNumber [
-	"Returns the dictionnay corresponding to the message call from a sender to a receiver"
-
-	^ Dictionary new
-		  at: 'type' put: 'message';
-		  at: 'id' put: self id;
-		  at: 'message_name' put: (aReceiverFrame at: 'name');
-		  at: 'sender'
-		  put:
-			  (self hashVariable: clientDap sender in: (aSenderFrame at: 'id'));
-		  at: 'receiver'
-		  put:
-			  (self
-				   hashVariable: clientDap receiver
-				   in: (aReceiverFrame at: 'id'));
-		  at: 'args' put: aCollectionOfVariables;
-		  at: 'executed_code'
-		  put: (self executedCodeForFrame: aSenderFrame);
-		  at: 'depth' put: aNumber;
-		  yourself
-]
-
-{ #category : 'helpers' }
-DAPTraceCollector >> getMethodFrom: aReceiverFrame and: aSenderFrame atDepth: aNumber [
-	"Returns the dictionnay corresponding to the method from a receiver"
-
-	^ Dictionary new
-		  at: 'type' put: 'method';
-		  at: 'id' put: self id;
-		  at: 'sender'
-		  put:
-			  (self hashVariable: clientDap sender in: (aSenderFrame at: 'id'));
-		  at: 'receiver'
-		  put:
-			  (self
-				   hashVariable: clientDap receiver
-				   in: (aReceiverFrame at: 'id'));
-		  at: 'method_name' put: (aReceiverFrame at: 'name');
-		  at: 'executed_code'
-		  put: (self executedCodeForFrame: aReceiverFrame);
-		  at: 'depth' put: aNumber;
-		  yourself
 ]
 
 { #category : 'helpers' }
@@ -288,6 +358,9 @@ DAPTraceCollector >> hashVariable: aDictionary in: aReceiverFrameId [
 	^ Dictionary new
 		  at: 'class'
 		  put: (aDictionary at: 'type' ifAbsent: 'Class Unknown');
+		  at: 'value' put: (aDictionary
+				   at: 'value'
+				   ifAbsent: [ aDictionary at: 'result' ifAbsent: [ nil ] ]);
 		  at: 'hash' put: ((clientDap
 				    evaluate:
 					    (clientDap backend hashExpressionFor:
@@ -349,6 +422,50 @@ DAPTraceCollector >> initializeExecutionTracing [
 	self installExceptionFilters.
 	self installAgent.
 	^ event
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> isInsideSkippedCallAt: aDepth [
+	"Answer true if the debuggee stopped inside a call to code outside the trace scope:
+	 an exception raised there, or a frame not left yet by the step out."
+
+	frames ifEmpty: [ ^ false ].
+	^ frames last isSkipped and: [ aDepth >= frames last depth ]
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> leaveFrameReturningTo: aFrameOrNil depth: aDepth via: aString [
+	"Pop the top of the shadow stack and trace the end of its call. The value returned is
+	 known only for a normal return to the frame where the debuggee is now suspended."
+
+	| record via entry |
+	record := frames removeLast.
+	via := aString.
+	"a generator which yielded to a Python caller is suspended, not finished: it keeps its
+	 state (loops, pending bindings) until it is resumed"
+	(via = 'return' and: [
+		 (record hasYieldedAtStep: stepCount) and: [
+			 (self agentReturnedValueOf: record) isNil ] ]) ifTrue: [ via := 'yield' ].
+	via = 'yield'
+		ifTrue: [ suspendedGenerators add: record ]
+		ifFalse: [ self closeFrame: record returningTo: aFrameOrNil via: via ].
+	record callId ifNil: [ ^ self ].
+	entry := self newTrace: 'return' in: record.
+	entry
+		at: 'method_name' put: record name;
+		at: 'receiver' put: record receiver;
+		at: 'via' put: via;
+		at: 'executed_code'
+		put: (self executedCodeAt: record file line: record lastLine);
+		at: 'depth' put: record depth;
+		at: 'return_value' put: (via = 'yield'
+				 ifTrue: [ record lastYield ]
+				 ifFalse: [
+					 (via = 'return' and: [ aFrameOrNil notNil ])
+						 ifTrue: [
+						 self returnValueOf: record inFrame: aFrameOrNil depth: aDepth ]
+						 ifFalse: [ nil ] ]).
+	self addTrace: entry
 ]
 
 { #category : 'accessing' }
@@ -452,6 +569,82 @@ DAPTraceCollector >> projectPath: aPath [
 	projectPath := aPath asPath
 ]
 
+{ #category : 'frames' }
+DAPTraceCollector >> receiverOfFrame: aFrameOrNil [
+
+	| variable |
+	aFrameOrNil ifNil: [ ^ nil ].
+	variable := (self variablesOfFrame: (aFrameOrNil at: 'id'))
+		            detect: [ :each |
+		            (each at: 'name') = clientDap backend instanceName ]
+		            ifNone: [ ^ nil ].
+	^ self hashVariable: variable in: (aFrameOrNil at: 'id')
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> recordCallOf: aTracedFrame frame: aFrame parent: aParentOrNil senderFrame: aSenderFrameOrNil [
+	"Trace the call which created aFrame: a message, plus a method if aFrame is traced"
+
+	| frameId arguments callerReceiver sender callSite message |
+	frameId := aFrame at: 'id'.
+	callerReceiver := nil.
+	(agentAnswer notNil and: [
+		 agentFrameId = frameId and: [ agentAnswer includesKey: 'receiver' ] ])
+		ifTrue: [
+			"the receiver of a function is its module (or its class for a static method)"
+			| receiver |
+			receiver := self valueFromAgent: (agentAnswer at: 'receiver').
+			aTracedFrame
+				receiver: receiver;
+				receiverClassName:
+					(receiver ifNotNil: [ receiver at: 'class' ifAbsent: [ nil ] ]).
+			arguments := (agentAnswer at: 'args' ifAbsent: [ #(  ) ]) collect: [
+				             :pair |
+				             Dictionary new
+					             at: 'name' put: pair first;
+					             at: 'value' put: (self valueFromAgent: pair second);
+					             yourself ].
+			callerReceiver := self valueFromAgent:
+				                  (agentAnswer at: 'caller_receiver' ifAbsent: [ nil ]) ]
+		ifFalse: [ arguments := self argumentsAndReceiverOf: aTracedFrame frame: aFrame ].
+	sender := aParentOrNil
+		          ifNotNil: [ aParentOrNil receiver ]
+		          ifNil: [
+		          callerReceiver ifNil: [ self receiverOfFrame: aSenderFrameOrNil ] ].
+
+	callSite := self callSiteIn: aParentOrNil senderFrame: aSenderFrameOrNil.
+	"the column tells apart the calls of a line, as in f(g(x))"
+	(callSite notNil and: [ aParentOrNil notNil ]) ifTrue: [
+		(self takeCallSiteColumnOf: aTracedFrame) ifNotNil: [ :column |
+			callSite at: 'column' put: column ] ].
+	message := self newTrace: 'message' in: aParentOrNil.
+	message
+		at: 'message_name' put: aTracedFrame name;
+		at: 'sender' put: sender;
+		at: 'receiver' put: aTracedFrame receiver;
+		at: 'args' put: arguments asArray;
+		at: 'executed_code' put: callSite;
+		at: 'depth' put: aTracedFrame depth.
+	aTracedFrame isSkipped ifTrue: [ message at: 'traced' put: false ].
+	aTracedFrame isImport ifTrue: [ message at: 'import' put: true ].
+	aTracedFrame isResumed ifTrue: [
+		message
+			at: 'resume' put: true;
+			at: 'resumes' put: aTracedFrame firstCallId ].
+	self addTrace: message.
+	aTracedFrame callId: (message at: 'id').
+	"a resumed generator goes on: no new method"
+	(aTracedFrame isSkipped or: [ aTracedFrame isResumed ]) ifTrue: [ ^ self ].
+
+	self addTrace: ((self newTrace: 'method' in: aTracedFrame)
+			 at: 'sender' put: sender;
+			 at: 'receiver' put: aTracedFrame receiver;
+			 at: 'method_name' put: aTracedFrame name;
+			 at: 'executed_code' put: (self executedCodeForFrame: aFrame);
+			 at: 'depth' put: aTracedFrame depth;
+			 yourself)
+]
+
 { #category : 'traces' }
 DAPTraceCollector >> recordEnd [
 
@@ -525,16 +718,52 @@ DAPTraceCollector >> resume: anAction [
 	^ event
 ]
 
-{ #category : 'helpers' }
-DAPTraceCollector >> shouldSkipFrameBody: currentFrameBody [
-	"Answer true if the current frame should be ignored when collecting traces."
+{ #category : 'frames' }
+DAPTraceCollector >> returnValueOf: aTracedFrame inFrame: aFrame depth: aDepth [
+	"The agent reads the value when the frame returns. Otherwise, the adapter exposes it in
+	 its caller (debugpy showReturnValue), so only for a return to the current frame."
 
-	| currentFrame path |
-	currentFrame := (currentFrameBody at: 'stackFrames') first.
+	| variable |
+	(agentAnswer notNil and: [
+		 (agentAnswer at: 'tracks_returns' ifAbsent: [ false ]) == true ])
+		ifTrue: [
+			^ self valueFromAgent: ((agentAnswer at: 'returned') at: aTracedFrame frameId printString ifAbsent: [ nil ]) ].
+	aTracedFrame depth = (aDepth + 1) ifFalse: [ ^ nil ].
+	(agentAnswer notNil and: [ agentFrameId = (aFrame at: 'id') ]) ifTrue: [
+		(agentAnswer at: 'returns' ifAbsent: [ nil ]) ifNotNil: [ :returns |
+			variable := supportedLanguage
+				            returnValueVariableIn: (returns keys collect: [ :key |
+						             Dictionary new
+							             at: 'name' put: '(return) ' , key;
+							             at: 'key' put: key;
+							             yourself ])
+				            forFrameNamed: aTracedFrame name
+				            receiverClass: aTracedFrame receiverClassName.
+			^ variable ifNotNil: [
+				  self valueFromAgent: (returns at: (variable at: 'key')) ] ] ].
+	variable := supportedLanguage
+		            returnValueVariableIn: (self variablesOfFrame: (aFrame at: 'id'))
+		            forFrameNamed: aTracedFrame name
+		            receiverClass: aTracedFrame receiverClassName.
+	^ variable ifNotNil: [ self hashVariable: variable in: (aFrame at: 'id') ]
+]
 
-	path := currentFrame at: 'source' at: 'path' ifAbsent: [ ^ true ].
+{ #category : 'frames' }
+DAPTraceCollector >> shouldSkipFrame: aFrame [
+	"Answer true if the frame aFrame is outside the trace scope"
 
+	| path |
+	path := aFrame at: 'source' at: 'path' ifAbsent: [ ^ true ].
 	^ supportedLanguage shouldSkipForPath: path inProject: projectPath fullName
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> shouldTraceCallOf: aTracedFrame parent: aParentOrNil [
+
+	aTracedFrame isOuter ifTrue: [ ^ false ].
+	"the root of the trace"
+	aParentOrNil ifNil: [ ^ started not ].
+	^ aParentOrNil isSkipped not
 ]
 
 { #category : 'collecting' }
@@ -548,6 +777,61 @@ DAPTraceCollector >> startTimeoutSeconds [
 DAPTraceCollector >> supportedLanguage: aSupportedLanguage [
 
 	supportedLanguage := aSupportedLanguage
+]
+
+{ #category : 'generators' }
+DAPTraceCollector >> suspendedGeneratorResumedBy: aFrame [
+	"Answer the suspended generator frame that aFrame resumes, as told by the agent, nil if
+	 aFrame is a new frame"
+
+	| previous |
+	(agentAnswer notNil and: [ agentFrameId = (aFrame at: 'id') ]) ifFalse: [
+		^ nil ].
+	previous := agentAnswer at: 'resumed_from' ifAbsent: [ ^ nil ].
+	^ suspendedGenerators
+		  detect: [ :each | each frameId printString = previous ]
+		  ifFound: [ :each |
+			  suspendedGenerators remove: each.
+			  each ]
+		  ifNone: [ nil ]
+]
+
+{ #category : 'stepping' }
+DAPTraceCollector >> synchronizeFramesWith: aFrame depth: aDepth reason: aReason [
+	"Align the shadow stack with the debuggee, suspended in aFrame at aDepth: trace the
+	 returns of the frames left since the previous stop, interleaved with the native calls
+	 made in them, then the calls of the new frames."
+
+	| natives via |
+	natives := self nativeCallsFromAgent.
+	via := (inFlightException notNil or: [ aReason = 'exception' ])
+		       ifTrue: [ 'exception' ]
+		       ifFalse: [ 'return' ].
+	[ frames notEmpty and: [ frames last depth > aDepth ] ] whileTrue: [
+		self recordNativeCalls: natives from: frames last depth.
+		self leaveFrameReturningTo: aFrame depth: aDepth via: via ].
+	(frames notEmpty and: [
+		 frames last depth = aDepth and: [
+			 frames last frameId ~= (aFrame at: 'id') ] ]) ifTrue: [
+		self recordNativeCalls: natives from: aDepth.
+		self leaveFrameReturningTo: nil depth: aDepth via: via ].
+	self recordNativeCalls: natives from: 0.
+	(frames isEmpty or: [ frames last depth < aDepth ]) ifTrue: [
+		self enterFramesUpTo: aFrame depth: aDepth ]
+]
+
+{ #category : 'native calls' }
+DAPTraceCollector >> takeCallSiteColumnOf: aTracedFrame [
+	"The column of the call which created aTracedFrame, noted by the agent in its caller"
+
+	| site |
+	site := pythonCallSites reverse
+		        detect: [ :each |
+			        (each at: 'depth') = (aTracedFrame depth - 1) and: [
+				        (each at: 'name' ifAbsent: [ nil ]) = aTracedFrame name ] ]
+		        ifNone: [ ^ nil ].
+	pythonCallSites remove: site.
+	^ site at: 'column' ifAbsent: [ nil ]
 ]
 
 { #category : 'accessing' }
@@ -565,6 +849,23 @@ DAPTraceCollector >> transformVariables: aDictionary with: aReceiverFrameId [
 		  at: 'value'
 		  put: (self hashVariable: aDictionary in: aReceiverFrameId);
 		  yourself
+]
+
+{ #category : 'frames' }
+DAPTraceCollector >> variablesOfFrame: aFrameId [
+	"Answer the local variables of a frame, read once per stop"
+
+	^ stopCache at: aFrameId ifAbsentPut: [
+		  [
+		  | scopes |
+		  scopes := clientDap scopesForFrame: aFrameId.
+		  scopes
+			  ifEmpty: [ #(  ) ]
+			  ifNotEmpty: [
+			  clientDap variablesForReference:
+				  (scopes first at: 'variablesReference') ] ]
+			  on: RequestFailedError
+			  do: [ :ex | #(  ) ] ]
 ]
 
 { #category : 'collecting' }

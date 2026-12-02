@@ -141,6 +141,18 @@ DAPTraceCollector >> argumentsAndReceiverOf: aTracedFrame frame: aFrame [
 			  ifFalse: [ self transformVariables: each with: frameId ] ]
 ]
 
+{ #category : 'agent' }
+DAPTraceCollector >> baseOf: aTarget [
+	"Answer the object part of an assignment target (self in self.items[0]), nil for a plain name"
+
+	| split |
+	split := aTarget splitOnFirst: $..
+	(split second isEmpty not and: [
+		 split first allSatisfy: [ :each | each isAlphaNumeric or: [ each = $_ ] ] ])
+		ifFalse: [ ^ nil ].
+	^ split first
+]
+
 { #category : 'frames' }
 DAPTraceCollector >> callSiteIn: aParentFrame senderFrame: aSenderFrame [
 	"Answer the location of the call of a new frame: the current line of its caller"
@@ -235,6 +247,14 @@ DAPTraceCollector >> constructsAt: aFrame [
 		  ifNotNil: [ :index | index constructsAtLine: (aFrame at: 'line') ]
 ]
 
+{ #category : 'exceptions' }
+DAPTraceCollector >> discardPendingsOf: aTracedFrame [
+	"The statement of the current line was interrupted by an exception"
+
+	aTracedFrame pendingAssignments removeAll.
+	aTracedFrame pendingDecision: nil
+]
+
 { #category : 'frames' }
 DAPTraceCollector >> enterFrame: aFrame depth: aDepth senderFrame: aSenderFrameOrNil [
 
@@ -318,6 +338,29 @@ DAPTraceCollector >> executedCodeOf: aSourceConstruct in: aTracedFrame [
 				  yourself ]
 ]
 
+{ #category : 'helpers' }
+DAPTraceCollector >> executedCodeOfPending: aPendingAssignment [
+	"The location of the statement binding aPendingAssignment, with its column"
+
+	^ (self
+		   executedCodeAt: aPendingAssignment filepath
+		   line: aPendingAssignment lineNumber) ifNotNil: [ :location |
+		  location
+			  at: 'column' put: (aPendingAssignment sourceConstruct ifNotNil: [ :construct |
+					   construct startColumn ]);
+			  yourself ]
+]
+
+{ #category : 'agent' }
+DAPTraceCollector >> expressionsToReadFor: aTarget [
+
+	^ (self baseOf: aTarget)
+		  ifNil: [ { aTarget } ]
+		  ifNotNil: [ :base | {
+				  aTarget.
+				  base } ]
+]
+
 { #category : 'collecting' }
 DAPTraceCollector >> finishExecutionTracing [
 
@@ -369,11 +412,11 @@ DAPTraceCollector >> hashExpression: aString in: aFrameId [
 		                evaluate: aString
 		                frameId: aFrameId
 		                onErrorDo: [ ^ nil ].
-		
+
 	evalResponse
 		at: 'evaluateName'
 		put: aString.
-		
+
 	^ self hashVariable: evalResponse in: aFrameId
 ]
 
@@ -497,6 +540,20 @@ DAPTraceCollector >> isInsideSkippedCallAt: aDepth [
 	^ frames last isSkipped and: [ aDepth >= frames last depth ]
 ]
 
+{ #category : 'agent' }
+DAPTraceCollector >> lateValueOf: aPendingAssignment of: aTracedFrame [
+	"The value of the target of aPendingAssignment read by the agent when aTracedFrame
+	 returned, nil if it was not watched"
+
+	| late |
+	agentAnswer ifNil: [ ^ nil ].
+	late := (agentAnswer at: 'late' ifAbsent: [ Dictionary new ])
+		        at: aTracedFrame frameId printString
+		        ifAbsent: [ ^ nil ].
+	^ self valueFromAgent:
+		  (late at: aPendingAssignment expression ifAbsent: [ nil ])
+]
+
 { #category : 'frames' }
 DAPTraceCollector >> leaveFrameReturningTo: aFrameOrNil depth: aDepth via: aString [
 	"Pop the top of the shadow stack and trace the end of its call. The value returned is
@@ -537,6 +594,37 @@ DAPTraceCollector >> maxSteps: aNumber [
 	"Stop the collection after aNumber steps (nil: no limit)"
 
 	maxSteps := aNumber
+]
+
+{ #category : 'assignments' }
+DAPTraceCollector >> newPendingFor: aTarget kind: aKind construct: aSourceConstruct in: aTracedFrame frame: aFrame [
+	"The old value is read now, before the statement runs; the new value will be read in the
+	 same frame once the statement completed (see recordPending:of:frameGone:inFrame:).
+	 Nothing is stored in the debuggee."
+
+	| frameId pending base |
+	frameId := aFrame at: 'id'.
+	base := self baseOf: aTarget.
+	pending := PendingAssignment new
+		           kind: aKind;
+		           sourceConstruct: aSourceConstruct;
+		           expression: aTarget;
+		           oldValue: (self valueOf: aTarget in: frameId);
+		           stackDepth: aTracedFrame depth;
+		           lineNumber: aSourceConstruct startLine;
+		           endLineNumber: aSourceConstruct headerEnd;
+		           filepath: aTracedFrame file;
+		           yourself.
+	base
+		ifNil: [
+			pending
+				object: nil;
+				targetExpression: aTarget ]
+		ifNotNil: [
+			pending
+				object: (self valueOf: base in: frameId);
+				targetExpression: (aTarget allButFirst: base size + 1) ].
+	^ pending
 ]
 
 { #category : 'traces' }
@@ -657,6 +745,37 @@ DAPTraceCollector >> processStop: anEvent [
 DAPTraceCollector >> projectPath: aPath [
 
 	projectPath := aPath asPath
+]
+
+{ #category : 'assignments' }
+DAPTraceCollector >> pushBindingsOf: aSourceConstruct in: aTracedFrame frame: aFrame loop: aLoopConstructOrNil [
+	"Loop variables are resolved by the loop decision. The aliases of with and except are
+	 bound only if the frame enters their body."
+
+	aSourceConstruct targets do: [ :target |
+		aTracedFrame pendingAssignments add: ((self
+				  newPendingFor: target
+				  kind: #assignment
+				  construct: aSourceConstruct
+				  in: aTracedFrame
+				  frame: aFrame)
+				 loopConstruct: aLoopConstructOrNil;
+				 bodyConstruct: (aSourceConstruct kind = #assignment
+						  ifTrue: [ nil ]
+						  ifFalse: [ aSourceConstruct ]);
+				 yourself) ]
+]
+
+{ #category : 'assignments' }
+DAPTraceCollector >> pushDeletionsOf: aSourceConstruct in: aTracedFrame frame: aFrame [
+
+	aSourceConstruct targets do: [ :target |
+		aTracedFrame pendingAssignments add: (self
+				 newPendingFor: target
+				 kind: #deletion
+				 construct: aSourceConstruct
+				 in: aTracedFrame
+				 frame: aFrame) ]
 ]
 
 { #category : 'frames' }
@@ -825,6 +944,42 @@ DAPTraceCollector >> recordOutputs [
 		name = 'output' ifTrue: [ self recordOutput: event ].
 		name = 'exited' ifTrue: [
 			exitCode := event at: 'body' at: 'exitCode' ifAbsent: [ nil ] ] ]
+]
+
+{ #category : 'assignments' }
+DAPTraceCollector >> recordPending: aPendingAssignment of: aTracedFrame frameGone: aBoolean inFrame: aFrameOrNil [
+	"The statement binding aPendingAssignment completed. If aTracedFrame is gone (the
+	 statement was the last of its function), only an attribute of an object can still be
+	 read, from aFrameOrNil: a local variable is not available anymore."
+
+	| frameId newValue entry |
+	aPendingAssignment kind = #deletion ifTrue: [
+		^ self addTrace: ((self newTrace: 'deletion' in: aTracedFrame)
+				   at: 'object' put: aPendingAssignment object;
+				   at: 'variable' put: aPendingAssignment targetExpression;
+				   at: 'old_value' put: aPendingAssignment oldValue;
+				   at: 'executed_code' put: (self executedCodeOfPending: aPendingAssignment);
+				   at: 'depth' put: aPendingAssignment stackDepth;
+				   yourself) ].
+
+	"read in the frame of the statement, once it completed: at the next line of that frame,
+	 or by the agent when the frame returned right after the statement"
+	newValue := aBoolean
+		            ifTrue: [ self lateValueOf: aPendingAssignment of: aTracedFrame ]
+		            ifFalse: [
+		            self valueOf: aPendingAssignment expression in: aTracedFrame frameId ].
+
+	entry := self newTrace: 'assignment' in: aTracedFrame.
+	entry
+		at: 'object' put: aPendingAssignment object;
+		at: 'variable' put: aPendingAssignment targetExpression;
+		at: 'old_value' put: aPendingAssignment oldValue;
+		at: 'new_value' put: newValue;
+		at: 'executed_code' put: (self executedCodeOfPending: aPendingAssignment);
+		at: 'depth' put: aPendingAssignment stackDepth.
+	(aBoolean and: [ newValue isNil ]) ifTrue: [
+		entry at: 'new_value_unavailable' put: true ].
+	self addTrace: entry
 ]
 
 { #category : 'stepping' }
@@ -1138,6 +1293,20 @@ DAPTraceCollector >> transformVariables: aDictionary with: aReceiverFrameId [
 		  at: 'value'
 		  put: (self hashVariable: aDictionary in: aReceiverFrameId);
 		  yourself
+]
+
+{ #category : 'agent' }
+DAPTraceCollector >> valueOf: anExpression in: aFrameId [
+	"Answer the description {class, hash, value} of the value of anExpression in the frame
+	 aFrameId, nil if it has no value. The agent reads it without running any user code;
+	 without agent it is evaluated through the adapter."
+
+	(agentAnswer notNil and: [ agentFrameId = aFrameId ]) ifTrue: [
+		(agentAnswer at: 'reads' ifAbsent: [ Dictionary new ])
+			at: anExpression
+			ifPresent: [ :read | ^ self valueFromAgent: read ] ].
+	agentEnabled ifTrue: [ ^ self readWithAgent: anExpression in: aFrameId ].
+	^ self hashExpression: anExpression in: aFrameId
 ]
 
 { #category : 'frames' }

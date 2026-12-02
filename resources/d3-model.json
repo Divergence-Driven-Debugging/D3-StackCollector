@@ -1,0 +1,2049 @@
+[
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 40
+		},
+		"args" : [ ],
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"step" : 0,
+		"depth" : 1,
+		"id" : 1,
+		"message_name" : "main",
+		"type" : "message"
+	},
+	{
+		"depth" : 1,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 19
+		},
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"step" : 0,
+		"method_name" : "main",
+		"id" : 2,
+		"type" : "method",
+		"call_id" : 1
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 20
+		},
+		"depth" : 1,
+		"step" : 1,
+		"id" : 3,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"statement" : "import helper",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 20
+		},
+		"depth" : 1,
+		"step" : 1,
+		"id" : 4,
+		"type" : "import",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"id" : 5,
+		"step" : 2,
+		"args" : [ ],
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 20
+		},
+		"depth" : 2,
+		"import" : true,
+		"type" : "message",
+		"call_id" : 1,
+		"message_name" : "<module>",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"id" : 6,
+		"step" : 2,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 1
+		},
+		"depth" : 2,
+		"method_name" : "<module>",
+		"type" : "method",
+		"call_id" : 5,
+		"in_import" : true,
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"in_import" : true,
+		"step" : 2,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 1
+		},
+		"depth" : 2,
+		"id" : 7,
+		"type" : "line",
+		"call_id" : 5
+	},
+	{
+		"in_import" : true,
+		"step" : 3,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 5
+		},
+		"depth" : 2,
+		"id" : 8,
+		"type" : "line",
+		"call_id" : 5
+	},
+	{
+		"via" : "return",
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"return_value" : {
+			"hash" : "4388186728",
+			"class" : "NoneType",
+			"value" : "None"
+		},
+		"id" : 9,
+		"step" : 4,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 5
+		},
+		"depth" : 2,
+		"method_name" : "<module>",
+		"type" : "return",
+		"call_id" : 5,
+		"in_import" : true
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 21
+		},
+		"depth" : 1,
+		"step" : 4,
+		"id" : 10,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter()"
+		},
+		"id" : 11,
+		"step" : 5,
+		"args" : [
+			{
+				"name" : "self",
+				"value" : {
+					"hash" : "4484898096",
+					"class" : "Counter",
+					"value" : "Counter()"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 15,
+			"file" : "main.py",
+			"line" : 21
+		},
+		"depth" : 2,
+		"type" : "message",
+		"call_id" : 1,
+		"message_name" : "__init__",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"depth" : 2,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 6
+		},
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter()"
+		},
+		"step" : 5,
+		"method_name" : "__init__",
+		"id" : 12,
+		"type" : "method",
+		"call_id" : 11
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 6
+		},
+		"depth" : 2,
+		"step" : 5,
+		"id" : 13,
+		"type" : "line",
+		"call_id" : 11
+	},
+	{
+		"old_value" : null,
+		"variable" : "count",
+		"new_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"id" : 14,
+		"step" : 6,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 6
+		},
+		"depth" : 2,
+		"type" : "assignment",
+		"call_id" : 11,
+		"object" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter()"
+		}
+	},
+	{
+		"via" : "return",
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter()"
+		},
+		"return_value" : {
+			"hash" : "4388186728",
+			"class" : "NoneType",
+			"value" : "None"
+		},
+		"id" : 15,
+		"step" : 6,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 6
+		},
+		"depth" : 2,
+		"method_name" : "__init__",
+		"type" : "return",
+		"call_id" : 11
+	},
+	{
+		"old_value" : null,
+		"variable" : "counter",
+		"new_value" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		},
+		"id" : 16,
+		"step" : 7,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 21
+		},
+		"depth" : 1,
+		"type" : "assignment",
+		"call_id" : 1,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 22
+		},
+		"depth" : 1,
+		"step" : 7,
+		"id" : 17,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"old_value" : null,
+		"variable" : "values",
+		"new_value" : {
+			"hash" : "4484821056",
+			"class" : "list",
+			"value" : "[]"
+		},
+		"id" : 18,
+		"step" : 8,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 22
+		},
+		"depth" : 1,
+		"type" : "assignment",
+		"call_id" : 1,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 1,
+		"step" : 8,
+		"id" : 19,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"id" : 20,
+		"step" : 9,
+		"args" : [
+			{
+				"name" : "limit",
+				"value" : {
+					"hash" : "4388348984",
+					"class" : "int",
+					"value" : "4"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 14,
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 2,
+		"type" : "message",
+		"call_id" : 1,
+		"message_name" : "evens",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"depth" : 2,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 14
+		},
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"step" : 9,
+		"method_name" : "evens",
+		"id" : 21,
+		"type" : "method",
+		"call_id" : 20
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"step" : 9,
+		"id" : 22,
+		"type" : "line",
+		"call_id" : 20
+	},
+	{
+		"receiver" : null,
+		"id" : 23,
+		"step" : 10,
+		"args" : [
+			{
+				"name" : "arg0",
+				"value" : {
+					"hash" : "4388348984",
+					"class" : "int",
+					"value" : "4"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 14,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 3,
+		"native" : true,
+		"message_name" : "range",
+		"call_id" : 20,
+		"type" : "message",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"kind" : "for",
+		"event" : "iteration",
+		"id" : 24,
+		"step" : 10,
+		"condition" : "range(limit)",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"iteration" : 1,
+		"depth" : 2,
+		"type" : "loop",
+		"call_id" : 20
+	},
+	{
+		"old_value" : null,
+		"variable" : "n",
+		"new_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"id" : 25,
+		"step" : 10,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"type" : "assignment",
+		"call_id" : 20,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 15
+		},
+		"depth" : 2,
+		"step" : 10,
+		"id" : 26,
+		"type" : "line",
+		"call_id" : 20
+	},
+	{
+		"call_id" : 20,
+		"depth" : 2,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 15
+		},
+		"outcome" : true,
+		"step" : 11,
+		"kind" : "if",
+		"id" : 27,
+		"condition" : "n % 2 == 0",
+		"type" : "branch"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 16
+		},
+		"depth" : 2,
+		"step" : 11,
+		"id" : 28,
+		"type" : "line",
+		"call_id" : 20
+	},
+	{
+		"value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"executed_code" : {
+			"column" : 13,
+			"file" : "main.py",
+			"line" : 16
+		},
+		"depth" : 2,
+		"step" : 12,
+		"id" : 29,
+		"type" : "yield",
+		"call_id" : 20
+	},
+	{
+		"via" : "yield",
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"return_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"id" : 30,
+		"step" : 12,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 16
+		},
+		"depth" : 2,
+		"method_name" : "evens",
+		"type" : "return",
+		"call_id" : 20
+	},
+	{
+		"kind" : "for",
+		"event" : "iteration",
+		"id" : 31,
+		"step" : 12,
+		"condition" : "evens(4)",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 23
+		},
+		"iteration" : 1,
+		"depth" : 1,
+		"type" : "loop",
+		"call_id" : 1
+	},
+	{
+		"old_value" : null,
+		"variable" : "n",
+		"new_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"id" : 32,
+		"step" : 12,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 1,
+		"type" : "assignment",
+		"call_id" : 1,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 24
+		},
+		"depth" : 1,
+		"step" : 12,
+		"id" : 33,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4484821056",
+			"class" : "list",
+			"value" : "[0]"
+		},
+		"id" : 34,
+		"step" : 13,
+		"args" : [ ],
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 24
+		},
+		"depth" : 2,
+		"native" : true,
+		"message_name" : "list.append",
+		"call_id" : 1,
+		"type" : "message",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"call_id" : 1,
+		"step" : 13,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 24
+		},
+		"depth" : 1,
+		"method" : "list.append",
+		"object" : {
+			"hash" : "4484821056",
+			"class" : "list",
+			"value" : "[0]"
+		},
+		"message_id" : 34,
+		"id" : 35,
+		"type" : "mutation"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 25
+		},
+		"depth" : 1,
+		"step" : 13,
+		"id" : 36,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		},
+		"id" : 37,
+		"step" : 14,
+		"args" : [
+			{
+				"name" : "self",
+				"value" : {
+					"hash" : "4484898096",
+					"class" : "Counter",
+					"value" : "Counter(count=0)"
+				}
+			},
+			{
+				"name" : "n",
+				"value" : {
+					"hash" : "4388348856",
+					"class" : "int",
+					"value" : "0"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 25
+		},
+		"depth" : 2,
+		"type" : "message",
+		"call_id" : 1,
+		"message_name" : "add",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"depth" : 2,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 9
+		},
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		},
+		"step" : 14,
+		"method_name" : "add",
+		"id" : 38,
+		"type" : "method",
+		"call_id" : 37
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 9
+		},
+		"depth" : 2,
+		"step" : 14,
+		"id" : 39,
+		"type" : "line",
+		"call_id" : 37
+	},
+	{
+		"old_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"variable" : "count",
+		"new_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"id" : 40,
+		"step" : 15,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 9
+		},
+		"depth" : 2,
+		"type" : "assignment",
+		"call_id" : 37,
+		"object" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		}
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 10
+		},
+		"depth" : 2,
+		"step" : 15,
+		"id" : 41,
+		"type" : "line",
+		"call_id" : 37
+	},
+	{
+		"via" : "return",
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		},
+		"return_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"id" : 42,
+		"step" : 16,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 10
+		},
+		"depth" : 2,
+		"method_name" : "add",
+		"type" : "return",
+		"call_id" : 37
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 1,
+		"step" : 17,
+		"id" : 43,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"id" : 44,
+		"step" : 18,
+		"args" : [
+			{
+				"name" : "limit",
+				"value" : {
+					"hash" : "4388348984",
+					"class" : "int",
+					"value" : "4"
+				}
+			}
+		],
+		"resumes" : 20,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 2,
+		"resume" : true,
+		"message_name" : "evens",
+		"type" : "message",
+		"call_id" : 1,
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"step" : 18,
+		"id" : 45,
+		"type" : "line",
+		"call_id" : 44
+	},
+	{
+		"kind" : "for",
+		"event" : "iteration",
+		"id" : 46,
+		"step" : 19,
+		"condition" : "range(limit)",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"iteration" : 2,
+		"depth" : 2,
+		"type" : "loop",
+		"call_id" : 44
+	},
+	{
+		"old_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"variable" : "n",
+		"new_value" : {
+			"hash" : "4388348888",
+			"class" : "int",
+			"value" : "1"
+		},
+		"id" : 47,
+		"step" : 19,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"type" : "assignment",
+		"call_id" : 44,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 15
+		},
+		"depth" : 2,
+		"step" : 19,
+		"id" : 48,
+		"type" : "line",
+		"call_id" : 44
+	},
+	{
+		"call_id" : 44,
+		"depth" : 2,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 15
+		},
+		"outcome" : false,
+		"step" : 20,
+		"kind" : "if",
+		"id" : 49,
+		"condition" : "n % 2 == 0",
+		"type" : "branch"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"step" : 20,
+		"id" : 50,
+		"type" : "line",
+		"call_id" : 44
+	},
+	{
+		"kind" : "for",
+		"event" : "iteration",
+		"id" : 51,
+		"step" : 21,
+		"condition" : "range(limit)",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"iteration" : 3,
+		"depth" : 2,
+		"type" : "loop",
+		"call_id" : 44
+	},
+	{
+		"old_value" : {
+			"hash" : "4388348888",
+			"class" : "int",
+			"value" : "1"
+		},
+		"variable" : "n",
+		"new_value" : {
+			"hash" : "4388348920",
+			"class" : "int",
+			"value" : "2"
+		},
+		"id" : 52,
+		"step" : 21,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"type" : "assignment",
+		"call_id" : 44,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 15
+		},
+		"depth" : 2,
+		"step" : 21,
+		"id" : 53,
+		"type" : "line",
+		"call_id" : 44
+	},
+	{
+		"call_id" : 44,
+		"depth" : 2,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 15
+		},
+		"outcome" : true,
+		"step" : 22,
+		"kind" : "if",
+		"id" : 54,
+		"condition" : "n % 2 == 0",
+		"type" : "branch"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 16
+		},
+		"depth" : 2,
+		"step" : 22,
+		"id" : 55,
+		"type" : "line",
+		"call_id" : 44
+	},
+	{
+		"value" : {
+			"hash" : "4388348920",
+			"class" : "int",
+			"value" : "2"
+		},
+		"executed_code" : {
+			"column" : 13,
+			"file" : "main.py",
+			"line" : 16
+		},
+		"depth" : 2,
+		"step" : 23,
+		"id" : 56,
+		"type" : "yield",
+		"call_id" : 44
+	},
+	{
+		"via" : "yield",
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"return_value" : {
+			"hash" : "4388348920",
+			"class" : "int",
+			"value" : "2"
+		},
+		"id" : 57,
+		"step" : 23,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 16
+		},
+		"depth" : 2,
+		"method_name" : "evens",
+		"type" : "return",
+		"call_id" : 44
+	},
+	{
+		"kind" : "for",
+		"event" : "iteration",
+		"id" : 58,
+		"step" : 23,
+		"condition" : "evens(4)",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 23
+		},
+		"iteration" : 2,
+		"depth" : 1,
+		"type" : "loop",
+		"call_id" : 1
+	},
+	{
+		"old_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"variable" : "n",
+		"new_value" : {
+			"hash" : "4388348920",
+			"class" : "int",
+			"value" : "2"
+		},
+		"id" : 59,
+		"step" : 23,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 1,
+		"type" : "assignment",
+		"call_id" : 1,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 24
+		},
+		"depth" : 1,
+		"step" : 23,
+		"id" : 60,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4484821056",
+			"class" : "list",
+			"value" : "[0, 2]"
+		},
+		"id" : 61,
+		"step" : 24,
+		"args" : [ ],
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 24
+		},
+		"depth" : 2,
+		"native" : true,
+		"message_name" : "list.append",
+		"call_id" : 1,
+		"type" : "message",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"call_id" : 1,
+		"step" : 24,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 24
+		},
+		"depth" : 1,
+		"method" : "list.append",
+		"object" : {
+			"hash" : "4484821056",
+			"class" : "list",
+			"value" : "[0, 2]"
+		},
+		"message_id" : 61,
+		"id" : 62,
+		"type" : "mutation"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 25
+		},
+		"depth" : 1,
+		"step" : 24,
+		"id" : 63,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		},
+		"id" : 64,
+		"step" : 25,
+		"args" : [
+			{
+				"name" : "self",
+				"value" : {
+					"hash" : "4484898096",
+					"class" : "Counter",
+					"value" : "Counter(count=0)"
+				}
+			},
+			{
+				"name" : "n",
+				"value" : {
+					"hash" : "4388348920",
+					"class" : "int",
+					"value" : "2"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 25
+		},
+		"depth" : 2,
+		"type" : "message",
+		"call_id" : 1,
+		"message_name" : "add",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"depth" : 2,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 9
+		},
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		},
+		"step" : 25,
+		"method_name" : "add",
+		"id" : 65,
+		"type" : "method",
+		"call_id" : 64
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 9
+		},
+		"depth" : 2,
+		"step" : 25,
+		"id" : 66,
+		"type" : "line",
+		"call_id" : 64
+	},
+	{
+		"old_value" : {
+			"hash" : "4388348856",
+			"class" : "int",
+			"value" : "0"
+		},
+		"variable" : "count",
+		"new_value" : {
+			"hash" : "4388348920",
+			"class" : "int",
+			"value" : "2"
+		},
+		"id" : 67,
+		"step" : 26,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 9
+		},
+		"depth" : 2,
+		"type" : "assignment",
+		"call_id" : 64,
+		"object" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		}
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 10
+		},
+		"depth" : 2,
+		"step" : 26,
+		"id" : 68,
+		"type" : "line",
+		"call_id" : 64
+	},
+	{
+		"via" : "return",
+		"receiver" : {
+			"hash" : "4484898096",
+			"class" : "Counter",
+			"value" : "Counter(count=0)"
+		},
+		"return_value" : {
+			"hash" : "4388348920",
+			"class" : "int",
+			"value" : "2"
+		},
+		"id" : 69,
+		"step" : 27,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 10
+		},
+		"depth" : 2,
+		"method_name" : "add",
+		"type" : "return",
+		"call_id" : 64
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 1,
+		"step" : 28,
+		"id" : 70,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"id" : 71,
+		"step" : 29,
+		"args" : [
+			{
+				"name" : "limit",
+				"value" : {
+					"hash" : "4388348984",
+					"class" : "int",
+					"value" : "4"
+				}
+			}
+		],
+		"resumes" : 20,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 2,
+		"resume" : true,
+		"message_name" : "evens",
+		"type" : "message",
+		"call_id" : 1,
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"step" : 29,
+		"id" : 72,
+		"type" : "line",
+		"call_id" : 71
+	},
+	{
+		"kind" : "for",
+		"event" : "iteration",
+		"id" : 73,
+		"step" : 30,
+		"condition" : "range(limit)",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"iteration" : 4,
+		"depth" : 2,
+		"type" : "loop",
+		"call_id" : 71
+	},
+	{
+		"old_value" : {
+			"hash" : "4388348920",
+			"class" : "int",
+			"value" : "2"
+		},
+		"variable" : "n",
+		"new_value" : {
+			"hash" : "4388348952",
+			"class" : "int",
+			"value" : "3"
+		},
+		"id" : 74,
+		"step" : 30,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"type" : "assignment",
+		"call_id" : 71,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 15
+		},
+		"depth" : 2,
+		"step" : 30,
+		"id" : 75,
+		"type" : "line",
+		"call_id" : 71
+	},
+	{
+		"call_id" : 71,
+		"depth" : 2,
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 15
+		},
+		"outcome" : false,
+		"step" : 31,
+		"kind" : "if",
+		"id" : 76,
+		"condition" : "n % 2 == 0",
+		"type" : "branch"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"step" : 31,
+		"id" : 77,
+		"type" : "line",
+		"call_id" : 71
+	},
+	{
+		"iterations" : 4,
+		"kind" : "for",
+		"event" : "exit",
+		"id" : 78,
+		"condition" : "range(limit)",
+		"step" : 32,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"type" : "loop",
+		"call_id" : 71,
+		"exit_reason" : "exhausted"
+	},
+	{
+		"via" : "return",
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"return_value" : {
+			"hash" : "4388186728",
+			"class" : "NoneType",
+			"value" : "None"
+		},
+		"id" : 79,
+		"step" : 32,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 14
+		},
+		"depth" : 2,
+		"method_name" : "evens",
+		"type" : "return",
+		"call_id" : 71
+	},
+	{
+		"iterations" : 2,
+		"kind" : "for",
+		"event" : "exit",
+		"id" : 80,
+		"condition" : "evens(4)",
+		"step" : 33,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 23
+		},
+		"depth" : 1,
+		"type" : "loop",
+		"call_id" : 1,
+		"exit_reason" : "exhausted"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 26
+		},
+		"depth" : 1,
+		"step" : 33,
+		"id" : 81,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4377049136",
+			"class" : "module",
+			"value" : "<module builtins>"
+		},
+		"id" : 82,
+		"step" : 34,
+		"args" : [
+			{
+				"name" : "arg0",
+				"value" : {
+					"hash" : "4484821056",
+					"class" : "list",
+					"value" : "[0, 2]"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 11,
+			"file" : "main.py",
+			"line" : 26
+		},
+		"depth" : 2,
+		"native" : true,
+		"message_name" : "len",
+		"call_id" : 1,
+		"type" : "message",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 27
+		},
+		"depth" : 1,
+		"step" : 34,
+		"id" : 83,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"kind" : "match",
+		"id" : 84,
+		"step" : 35,
+		"outcome" : 1,
+		"condition" : "len(values)",
+		"pattern" : "2",
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 26
+		},
+		"depth" : 1,
+		"type" : "branch",
+		"call_id" : 1
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 28
+		},
+		"depth" : 1,
+		"step" : 35,
+		"id" : 85,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"old_value" : null,
+		"variable" : "label",
+		"new_value" : {
+			"hash" : "4485128976",
+			"class" : "str",
+			"value" : "'two'"
+		},
+		"id" : 86,
+		"step" : 36,
+		"executed_code" : {
+			"column" : 13,
+			"file" : "main.py",
+			"line" : 28
+		},
+		"depth" : 1,
+		"type" : "assignment",
+		"call_id" : 1,
+		"object" : null
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 31
+		},
+		"depth" : 1,
+		"step" : 36,
+		"id" : 87,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"id" : 88,
+		"step" : 37,
+		"args" : [
+			{
+				"name" : "x",
+				"value" : {
+					"hash" : "4388348920",
+					"class" : "int",
+					"value" : "2"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 18,
+			"file" : "main.py",
+			"line" : 31
+		},
+		"depth" : 2,
+		"type" : "message",
+		"call_id" : 1,
+		"message_name" : "double",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"depth" : 2,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 2
+		},
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"step" : 37,
+		"method_name" : "double",
+		"id" : 89,
+		"type" : "method",
+		"call_id" : 88
+	},
+	{
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 2
+		},
+		"depth" : 2,
+		"step" : 37,
+		"id" : 90,
+		"type" : "line",
+		"call_id" : 88
+	},
+	{
+		"via" : "return",
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"return_value" : {
+			"hash" : "4388348984",
+			"class" : "int",
+			"value" : "4"
+		},
+		"id" : 91,
+		"step" : 38,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 2
+		},
+		"depth" : 2,
+		"method_name" : "double",
+		"type" : "return",
+		"call_id" : 88
+	},
+	{
+		"receiver" : {
+			"hash" : "4377049136",
+			"class" : "module",
+			"value" : "<module builtins>"
+		},
+		"id" : 92,
+		"step" : 39,
+		"args" : [
+			{
+				"name" : "arg0",
+				"value" : {
+					"hash" : "4485128976",
+					"class" : "str",
+					"value" : "'two'"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 31
+		},
+		"depth" : 2,
+		"native" : true,
+		"message_name" : "print",
+		"call_id" : 1,
+		"type" : "message",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"call_id" : 1,
+		"step" : 39,
+		"category" : "stdout",
+		"type" : "output",
+		"output" : "two 4\n",
+		"id" : 93
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 32
+		},
+		"depth" : 1,
+		"step" : 39,
+		"id" : 94,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 33
+		},
+		"depth" : 1,
+		"step" : 40,
+		"id" : 95,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"id" : 96,
+		"step" : 41,
+		"args" : [ ],
+		"executed_code" : {
+			"column" : 9,
+			"file" : "main.py",
+			"line" : 33
+		},
+		"depth" : 2,
+		"type" : "message",
+		"call_id" : 1,
+		"message_name" : "fail",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"depth" : 2,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 6
+		},
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"step" : 41,
+		"method_name" : "fail",
+		"id" : 97,
+		"type" : "method",
+		"call_id" : 96
+	},
+	{
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 6
+		},
+		"depth" : 2,
+		"step" : 41,
+		"id" : 98,
+		"type" : "line",
+		"call_id" : 96
+	},
+	{
+		"receiver" : null,
+		"id" : 99,
+		"step" : 42,
+		"args" : [
+			{
+				"name" : "arg0",
+				"value" : {
+					"hash" : "4463564336",
+					"class" : "str",
+					"value" : "'expected'"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 11,
+			"file" : "helper.py",
+			"line" : 6
+		},
+		"depth" : 3,
+		"native" : true,
+		"message_name" : "ValueError",
+		"call_id" : 96,
+		"type" : "message",
+		"sender" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		}
+	},
+	{
+		"description" : "expected",
+		"depth" : 2,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 6
+		},
+		"step" : 42,
+		"call_id" : 96,
+		"id" : 100,
+		"type" : "exception",
+		"exception_class" : "ValueError"
+	},
+	{
+		"via" : "exception",
+		"receiver" : {
+			"hash" : "4485261936",
+			"class" : "module",
+			"value" : "<module helper>"
+		},
+		"return_value" : null,
+		"id" : 101,
+		"step" : 43,
+		"executed_code" : {
+			"file" : "helper.py",
+			"line" : 6
+		},
+		"depth" : 2,
+		"method_name" : "fail",
+		"type" : "return",
+		"call_id" : 96
+	},
+	{
+		"exception_class" : "ValueError",
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 34
+		},
+		"depth" : 1,
+		"step" : 44,
+		"call_id" : 1,
+		"id" : 102,
+		"type" : "exception_handled",
+		"exception_id" : 100
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 34
+		},
+		"depth" : 1,
+		"step" : 44,
+		"id" : 103,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 35
+		},
+		"depth" : 1,
+		"step" : 45,
+		"id" : 104,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 36
+		},
+		"depth" : 1,
+		"step" : 46,
+		"id" : 105,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"call_id" : 1,
+		"depth" : 1,
+		"executed_code" : {
+			"column" : 5,
+			"file" : "main.py",
+			"line" : 36
+		},
+		"old_value" : {
+			"hash" : "4485128976",
+			"class" : "str",
+			"value" : "'two'"
+		},
+		"step" : 47,
+		"variable" : "label",
+		"object" : null,
+		"id" : 106,
+		"type" : "deletion"
+	},
+	{
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 37
+		},
+		"depth" : 1,
+		"step" : 47,
+		"id" : 107,
+		"type" : "line",
+		"call_id" : 1
+	},
+	{
+		"receiver" : null,
+		"id" : 108,
+		"step" : 48,
+		"args" : [
+			{
+				"name" : "arg0",
+				"value" : {
+					"hash" : "4388390472",
+					"class" : "str",
+					"value" : "'end'"
+				}
+			}
+		],
+		"executed_code" : {
+			"column" : 11,
+			"file" : "main.py",
+			"line" : 37
+		},
+		"depth" : 2,
+		"native" : true,
+		"message_name" : "KeyError",
+		"call_id" : 1,
+		"type" : "message",
+		"sender" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		}
+	},
+	{
+		"description" : "'end'",
+		"depth" : 1,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 37
+		},
+		"step" : 48,
+		"call_id" : 1,
+		"id" : 109,
+		"type" : "exception",
+		"exception_class" : "KeyError"
+	},
+	{
+		"via" : "exception",
+		"receiver" : {
+			"hash" : "4485255136",
+			"class" : "module",
+			"value" : "<module __main__>"
+		},
+		"return_value" : null,
+		"id" : 110,
+		"step" : 49,
+		"executed_code" : {
+			"file" : "main.py",
+			"line" : 37
+		},
+		"depth" : 1,
+		"method_name" : "main",
+		"type" : "return",
+		"call_id" : 1
+	},
+	{
+		"description" : "'end'",
+		"step" : 50,
+		"exception_id" : 109,
+		"id" : 111,
+		"type" : "exception_uncaught",
+		"exception_class" : "KeyError"
+	},
+	{
+		"step" : 68,
+		"category" : "stderr",
+		"type" : "output",
+		"output" : "Traceback (most recent call last):\n",
+		"id" : 112
+	},
+	{
+		"step" : 70,
+		"category" : "stderr",
+		"type" : "output",
+		"output" : "  File \"/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/runpy.py\", line 203, in _run_module_as_main\n    return _run_code(code, main_globals, None,\n                     \"__main__\", mod_spec)\n",
+		"id" : 113
+	},
+	{
+		"step" : 70,
+		"category" : "stderr",
+		"type" : "output",
+		"output" : "  File \"/opt/homebrew/Cellar/python@3.14/3.14.8/Frameworks/Python.framework/Versions/3.14/lib/python3.14/runpy.py\", line 88, in _run_code\n    exec(code, run_globals)\n    ~~~~^^^^^^^^^^^^^^^^^^^\n  File \"/path/to/d3/venv/lib/python3.14/site-packages/debugpy/launcher/../../debugpy/__main__.py\", line 71, in <module>\n    cli.main()\n    ~~~~~~~~^^\n  File \"/path/to/d3/venv/lib/python3.14/site-packages/debugpy/launcher/../../debugpy/../debugpy/server/cli.py\", line 568, in main\n    run()\n    ~~~^^\n  File \"/path/to/d3/venv/lib/python3.14/site-packages/debugpy/launcher/../../debugpy/../debugpy/server/cli.py\", line 377, in run_file\n    runpy.run_path(target, run_name=\"__main__\")\n    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/path/to/d3/venv/lib/python3.14/site-packages/debugpy/_vendored/pydevd/_pydevd_bundle/pydevd_runpy.py\", line 310, in run_path\n    return _run_module_code(code, init_globals, run_name, pkg_name=pkg_name, script_name=fname)\n  File \"/path/to/d3/venv/lib/python3.14/site-packages/debugpy/_vendored/pydevd/_pydevd_bundle/pydevd_runpy.py\", line 127, in _run_module_code\n    _run_code(code, mod_globals, init_globals, mod_name, mod_spec, pkg_name, script_name)\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/path/to/d3/venv/lib/python3.14/site-packages/debugpy/_vendored/pydevd/_pydevd_bundle/pydevd_runpy.py\", line 118, in _run_code\n    exec(code, run_globals)\n    ~~~~^^^^^^^^^^^^^^^^^^^\n  File \"/path/to/d3/projects/model/main.py\", line 40, in <module>\n    main()\n    ~~~~^^\n  File \"/path/to/d3/projects/model/main.py\", line 37, in main\n    raise KeyError(\"end\")\n",
+		"id" : 114
+	},
+	{
+		"step" : 70,
+		"category" : "stderr",
+		"type" : "output",
+		"output" : "KeyError: 'end'\n",
+		"id" : 115
+	},
+	{
+		"exit_code" : 1,
+		"step" : 70,
+		"reason" : "exited",
+		"message" : null,
+		"id" : 116,
+		"type" : "end",
+		"steps" : 70
+	}
+]

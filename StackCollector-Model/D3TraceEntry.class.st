@@ -524,6 +524,14 @@ D3TraceEntry >> source: aString [
 	source := aString
 ]
 
+{ #category : 'comparing' }
+D3TraceEntry >> stateKey [
+	"What state I set (a variable, the arguments of a call), nil when I set none. Two runs
+	 set the same state when the keys are equal"
+
+	^ nil
+]
+
 { #category : 'accessing' }
 D3TraceEntry >> step [
 	"The debugger stop where I was recorded"

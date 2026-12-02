@@ -147,6 +147,20 @@ D3TraceModelTest >> testExceptions [
 ]
 
 { #category : 'tests' }
+D3TraceModelTest >> testFromTrace [
+	"The result of a TraceCollector: the same dictionaries as the JSON, with no file"
+
+	| live directory |
+	directory := (self class sampleFile parent / 'model') fullName.
+	live := D3TraceModel fromTrace: model asJsonArray sourceDir: directory.
+	self assert: live traces size equals: model traces size.
+	self assert: live codebase equals: directory.
+	self assert: ((D3DivergenceAnalysis reference: model modified: live)
+			 analyse;
+			 divergences) isEmpty
+]
+
+{ #category : 'tests' }
 D3TraceModelTest >> testGenerators [
 
 	| first resume |

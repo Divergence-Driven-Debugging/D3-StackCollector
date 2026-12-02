@@ -21,6 +21,14 @@ D3AssignmentTrace class >> type [
 	^ 'assignment'
 ]
 
+{ #category : 'comparing' }
+D3AssignmentTrace >> hasSameValueAs: anAssignment [
+	"Equivalent values, wherever the two assignments are in their runs"
+
+	^ (self value: object isEquivalentTo: anAssignment object) and: [
+		  self value: newValue isEquivalentTo: anAssignment newValue ]
+]
+
 { #category : 'testing' }
 D3AssignmentTrace >> isAssignment [
 
@@ -83,6 +91,15 @@ D3AssignmentTrace >> referencedValues [
 	"The values of the debuggee I refer to"
 
 	^ ({ object. oldValue. newValue }) select: [ :each | each notNil ]
+]
+
+{ #category : 'comparing' }
+D3AssignmentTrace >> stateKey [
+	"What I assign: an attribute of a class of objects, or a variable of a method"
+
+	^ object
+		  ifNil: [ self enclosingSelector , '>>' , variable ]
+		  ifNotNil: [ :anObject | anObject className , '.' , variable ]
 ]
 
 { #category : 'testing' }

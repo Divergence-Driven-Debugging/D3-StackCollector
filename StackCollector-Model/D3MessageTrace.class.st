@@ -33,6 +33,16 @@ D3MessageTrace class >> type [
 	^ 'message'
 ]
 
+{ #category : 'comparing' }
+D3MessageTrace >> argumentNamed: aString [
+	"The value given to an argument, nil if I have none of this name"
+
+	^ self comparedArguments
+		  detect: [ :each | each key = aString ]
+		  ifFound: [ :each | each value ]
+		  ifNone: [ nil ]
+]
+
 { #category : 'accessing' }
 D3MessageTrace >> arguments [
 
@@ -53,6 +63,30 @@ D3MessageTrace >> calls [
 	"The calls made during my call"
 
 	^ self children select: [ :each | each isMessage ]
+]
+
+{ #category : 'comparing' }
+D3MessageTrace >> comparedArguments [
+	"My arguments, without the receiver (self, cls): its state is what is assigned to its
+	 attributes, not what this call was given"
+
+	^ self isSentToSelf
+		  ifTrue: [ arguments allButFirst ]
+		  ifFalse: [ arguments ]
+]
+
+{ #category : 'comparing' }
+D3MessageTrace >> differingArgumentsFrom: aMessage [
+	"The names of the arguments whose values are not equivalent, or that only one of us has.
+	 A resumed generator is given no argument: they are those of its first activation"
+
+	| names |
+	(self isResume or: [ aMessage isResume ]) ifTrue: [ ^ #(  ) ].
+	names := (self comparedArguments collect: [ :each | each key ]) asOrderedCollection.
+	aMessage comparedArguments do: [ :each |
+		(names includes: each key) ifFalse: [ names add: each key ] ].
+	^ names reject: [ :name |
+		  self value: (self argumentNamed: name) isEquivalentTo: (aMessage argumentNamed: name) ]
 ]
 
 { #category : 'navigating' }
@@ -228,6 +262,15 @@ D3MessageTrace >> selector [
 D3MessageTrace >> sender [
 
 	^ sender
+]
+
+{ #category : 'comparing' }
+D3MessageTrace >> stateKey [
+	"The state I set: the arguments of a call made by a method. A resume sets none"
+
+	^ self isResume
+		  ifTrue: [ nil ]
+		  ifFalse: [ self enclosingSelector , '>>' , self callName , '()' ]
 ]
 
 { #category : 'accessing' }

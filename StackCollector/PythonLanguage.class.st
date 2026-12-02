@@ -150,11 +150,43 @@ PythonLanguage class >> entryFunctionNameFor: aFilePath [
 				   line beginsWith: 'async def main(' ] ]) ifTrue: [ 'main' ]
 ]
 
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> exceptionBreakpointFilters [
+	"debugpy: 'raised' suspends where an exception is raised and in each frame it goes
+	 through, 'uncaught' once more, with breakMode 'unhandled', when nothing catches it."
+
+	^ #( 'raised' 'uncaught' )
+]
+
 { #category : 'testing' }
 PythonLanguage class >> isAssignmentNode: aNode [
 	"Answer whether or not aNode an assignment for the target language."
 
 	^ #( 'assignment' 'augmented_assignment' ) includes: aNode type
+]
+
+{ #category : 'testing' }
+PythonLanguage class >> isExpressionFrameName: aString [
+	"<genexpr>, <lambda>, <listcomp>... hold no statement: the constructs of their line
+	 belong to the enclosing function"
+
+	^ (aString beginsWith: '<') and: [ (self isModuleFrameName: aString) not ]
+]
+
+{ #category : 'testing' }
+PythonLanguage class >> isModuleFrameName: aString [
+
+	^ aString = '<module>'
+]
+
+{ #category : 'testing' }
+PythonLanguage class >> isOutputCallName: aString [
+
+	| shortName |
+	shortName := (aString includes: $.)
+		             ifTrue: [ aString copyAfterLast: $. ]
+		             ifFalse: [ aString ].
+	^ #( 'print' 'write' 'writelines' ) includes: shortName
 ]
 
 { #category : 'testing' }
@@ -206,6 +238,40 @@ PythonLanguage class >> matchConstructFor: aNode in: aSourceCodeIndex [
 					 body: (aSourceCodeIndex field: 'consequence' of: clause)
 					 of: case ]).
 	^ construct
+]
+
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> mutatorMethodNames [
+
+	^ #( 'append' 'extend' 'insert' 'remove' 'pop' 'clear' 'sort' 'reverse'
+	     'update' 'setdefault' 'popitem' 'add' 'discard' 'difference_update'
+	     'intersection_update' 'symmetric_difference_update' 'appendleft'
+	     'extendleft' 'popleft' 'rotate' '__setitem__' '__delitem__'
+	     'setattr' 'delattr' )
+]
+
+{ #category : 'accessing - debugger' }
+PythonLanguage class >> returnValueVariableIn: aCollectionOfVariables forFrameNamed: aFrameName receiverClass: aClassName [
+	"With showReturnValue, debugpy adds to the caller locals a variable
+	 '(return) <qualified name>' per function that returned to it, e.g. '(return) Cart.total'.
+	 They accumulate: pick the one of aFrameName, preferring aClassName.aFrameName."
+
+	| prefix candidates |
+	prefix := '(return) '.
+	candidates := aCollectionOfVariables select: [ :each |
+		              | name qualifiedName |
+		              name := each at: 'name' ifAbsent: [ '' ].
+		              (name beginsWith: prefix) and: [
+			              qualifiedName := name allButFirst: prefix size.
+			              qualifiedName = aFrameName or: [
+				              qualifiedName endsWith: '.' , aFrameName ] ] ].
+	candidates ifEmpty: [ ^ nil ].
+	aClassName ifNotNil: [
+		candidates
+			detect: [ :each |
+			(each at: 'name') = (prefix , aClassName , '.' , aFrameName) ]
+			ifFound: [ :each | ^ each ] ].
+	^ candidates first
 ]
 
 { #category : 'asserting' }

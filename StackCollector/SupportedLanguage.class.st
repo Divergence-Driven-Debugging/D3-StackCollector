@@ -66,11 +66,55 @@ SupportedLanguage class >> createClientForProject: aProjectPath withEntryPoint: 
 	^ self subclassResponsibility
 ]
 
+{ #category : 'accessing - debugger' }
+SupportedLanguage class >> exceptionBreakpointFilters [
+	"Answer the exception breakpoint filters (setExceptionBreakpoints request) installed when
+	 the collection starts, so that raised exceptions suspend the debuggee.
+	 Default: none, exceptions are not traced."
+
+	^ #(  )
+]
+
 { #category : 'testing' }
 SupportedLanguage class >> isAssignmentNode: aNode [
 	"Answer whether or not aNode an assignment for the target language."
 
 	^ self subclassResponsibility
+]
+
+{ #category : 'testing' }
+SupportedLanguage class >> isExpressionFrameName: aString [
+	"Answer true if a frame named aString runs an expression (lambda, generator expression)
+	 rather than a function body: it has no statement of its own."
+
+	^ false
+]
+
+{ #category : 'testing' }
+SupportedLanguage class >> isModuleFrameName: aString [
+	"Answer true if a frame named aString runs the top level code of a module, i.e. an import."
+
+	^ false
+]
+
+{ #category : 'testing' }
+SupportedLanguage class >> isMutatorName: aString [
+	"Answer true if a native call named aString (qualified name, e.g. 'list.append')
+	 modifies its receiver."
+
+	| shortName |
+	shortName := (aString includes: $.)
+		             ifTrue: [ aString copyAfterLast: $. ]
+		             ifFalse: [ aString ].
+	^ self mutatorMethodNames includes: shortName
+]
+
+{ #category : 'testing' }
+SupportedLanguage class >> isOutputCallName: aString [
+	"Answer true if a native call named aString writes to the output of the program: the
+	 outputs received so far are traced right after it."
+
+	^ false
 ]
 
 { #category : 'testing' }
@@ -94,6 +138,22 @@ SupportedLanguage class >> launchAdapterAtPort: aNumber onProject: aProjectPath 
 	Subclasses must implement the adapter startup procedure."
 
 	^ self subclassResponsibility
+]
+
+{ #category : 'accessing - debugger' }
+SupportedLanguage class >> mutatorMethodNames [
+	"Answer the names of the native methods which modify their receiver (or their first
+	 argument for functions such as setattr). Their calls are traced as mutations."
+
+	^ #(  )
+]
+
+{ #category : 'accessing - debugger' }
+SupportedLanguage class >> returnValueVariableIn: aCollectionOfVariables forFrameNamed: aFrameName receiverClass: aClassName [
+	"Answer the DAP variable holding the value just returned by the frame named aFrameName,
+	 among the variables of its caller, or nil if the adapter does not expose it."
+
+	^ nil
 ]
 
 { #category : 'asserting' }

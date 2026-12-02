@@ -76,6 +76,14 @@ D3MessageTrace >> import [
 	^ import
 ]
 
+{ #category : 'comparing' }
+D3MessageTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ (self value: receiver isEquivalentTo: anEntry receiver)
+		  and: [ self arguments: arguments equivalentTo: anEntry arguments ] ]
+]
+
 { #category : 'testing' }
 D3MessageTrace >> isHidden [
 
@@ -111,6 +119,13 @@ D3MessageTrace >> isSentToSelf [
 	"True when my first argument is the receiver: a method, or a class method"
 
 	^ arguments notEmpty and: [ #( 'self' 'cls' ) includes: arguments first key ]
+]
+
+{ #category : 'comparing' }
+D3MessageTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ selector = anEntry selector ]
 ]
 
 { #category : 'testing' }

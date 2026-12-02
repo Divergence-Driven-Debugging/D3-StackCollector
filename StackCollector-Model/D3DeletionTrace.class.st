@@ -26,6 +26,20 @@ D3DeletionTrace >> isDeletion [
 	^ true
 ]
 
+{ #category : 'comparing' }
+D3DeletionTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ self value: object isEquivalentTo: anEntry object ]
+]
+
+{ #category : 'comparing' }
+D3DeletionTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ variable = anEntry variable ]
+]
+
 { #category : 'accessing' }
 D3DeletionTrace >> object [
 

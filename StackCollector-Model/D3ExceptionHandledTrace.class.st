@@ -37,6 +37,13 @@ D3ExceptionHandledTrace >> isExceptionHandled [
 	^ true
 ]
 
+{ #category : 'comparing' }
+D3ExceptionHandledTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ exceptionClass = anEntry exceptionClass ]
+]
+
 { #category : 'printing' }
 D3ExceptionHandledTrace >> printDetailsOn: aStream [
 

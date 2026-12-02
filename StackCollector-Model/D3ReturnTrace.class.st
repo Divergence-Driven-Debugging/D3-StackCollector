@@ -21,10 +21,25 @@ D3ReturnTrace class >> type [
 	^ 'return'
 ]
 
+{ #category : 'comparing' }
+D3ReturnTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ via = anEntry via and: [
+		  self value: returnValue isEquivalentTo: anEntry returnValue ] ]
+]
+
 { #category : 'testing' }
 D3ReturnTrace >> isReturn [
 
 	^ true
+]
+
+{ #category : 'comparing' }
+D3ReturnTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ selector = anEntry selector ]
 ]
 
 { #category : 'testing' }

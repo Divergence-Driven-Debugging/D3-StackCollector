@@ -25,10 +25,24 @@ D3OutputTrace >> category [
 	^ category
 ]
 
+{ #category : 'comparing' }
+D3OutputTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ output = anEntry output ]
+]
+
 { #category : 'testing' }
 D3OutputTrace >> isOutput [
 
 	^ true
+]
+
+{ #category : 'comparing' }
+D3OutputTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ category = anEntry category ]
 ]
 
 { #category : 'accessing' }

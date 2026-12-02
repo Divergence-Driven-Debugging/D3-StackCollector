@@ -47,10 +47,25 @@ D3LoopTrace >> exitReason [
 	^ exitReason
 ]
 
+{ #category : 'comparing' }
+D3LoopTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ iteration = anEntry iteration
+		  and: [ iterations = anEntry iterations and: [ exitReason = anEntry exitReason ] ] ]
+]
+
 { #category : 'testing' }
 D3LoopTrace >> isLoop [
 
 	^ true
+]
+
+{ #category : 'comparing' }
+D3LoopTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ self file = anEntry file and: [ self line = anEntry line and: [ event = anEntry event ] ] ]
 ]
 
 { #category : 'accessing' }

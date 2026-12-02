@@ -27,6 +27,22 @@ D3AssignmentTrace >> isAssignment [
 	^ true
 ]
 
+{ #category : 'comparing' }
+D3AssignmentTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ depth = anEntry depth
+		  and: [ (self value: object isEquivalentTo: anEntry object)
+		  and: [ self value: newValue isEquivalentTo: anEntry newValue ] ] ]
+]
+
+{ #category : 'comparing' }
+D3AssignmentTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ variable = anEntry variable ]
+]
+
 { #category : 'accessing' }
 D3AssignmentTrace >> newValue [
 

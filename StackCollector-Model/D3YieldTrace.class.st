@@ -18,6 +18,13 @@ D3YieldTrace class >> type [
 	^ 'yield'
 ]
 
+{ #category : 'comparing' }
+D3YieldTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ self value: yieldedValue isEquivalentTo: anEntry yieldedValue ]
+]
+
 { #category : 'testing' }
 D3YieldTrace >> isYield [
 

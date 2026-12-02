@@ -31,10 +31,24 @@ D3ExceptionTrace >> exceptionClass [
 	^ exceptionClass
 ]
 
+{ #category : 'comparing' }
+D3ExceptionTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ description = anEntry description ]
+]
+
 { #category : 'testing' }
 D3ExceptionTrace >> isException [
 
 	^ true
+]
+
+{ #category : 'comparing' }
+D3ExceptionTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ exceptionClass = anEntry exceptionClass ]
 ]
 
 { #category : 'printing' }

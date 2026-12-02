@@ -39,6 +39,13 @@ D3BranchTrace >> isBranch [
 	^ true
 ]
 
+{ #category : 'comparing' }
+D3BranchTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ outcome = anEntry outcome ]
+]
+
 { #category : 'accessing' }
 D3BranchTrace >> outcome [
 

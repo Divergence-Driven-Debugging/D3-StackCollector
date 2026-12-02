@@ -83,6 +83,17 @@ D3TraceEntry >> addChild: anEntry [
 	self children add: anEntry
 ]
 
+{ #category : 'comparing' }
+D3TraceEntry >> arguments: someArguments equivalentTo: otherArguments [
+
+	someArguments size = otherArguments size ifFalse: [ ^ false ].
+	someArguments with: otherArguments do: [ :mine :theirs |
+		(mine key = theirs key and: [
+			 self value: mine value isEquivalentTo: theirs value ]) ifFalse: [
+			^ false ] ].
+	^ true
+]
+
 { #category : 'reading' }
 D3TraceEntry >> argumentsAt: aKey in: aDictionary [
 	"The arguments of a call: name -> D3Value"
@@ -223,6 +234,13 @@ D3TraceEntry >> isEnd [
 ]
 
 { #category : 'testing' }
+D3TraceEntry >> isEquivalentTo: anEntry [
+	"The same event with equivalent values: what two runs of a stable program share"
+
+	^ self isSimilarTo: anEntry
+]
+
+{ #category : 'testing' }
 D3TraceEntry >> isException [
 
 	^ false
@@ -292,6 +310,14 @@ D3TraceEntry >> isOutput [
 D3TraceEntry >> isReturn [
 
 	^ false
+]
+
+{ #category : 'testing' }
+D3TraceEntry >> isSimilarTo: anEntry [
+	"The same kind of event at the same place of the code"
+
+	^ anEntry class = self class and: [
+		  self file = anEntry file and: [ self line = anEntry line ] ]
 ]
 
 { #category : 'testing' }
@@ -513,6 +539,14 @@ D3TraceEntry >> textAt: aKey in: aDictionary [
 		  text isSymbol
 			  ifTrue: [ text asString ]
 			  ifFalse: [ text ] ]
+]
+
+{ #category : 'comparing' }
+D3TraceEntry >> value: aValue isEquivalentTo: anotherValue [
+
+	^ aValue isNil
+		  ifTrue: [ anotherValue isNil ]
+		  ifFalse: [ aValue isEquivalentTo: anotherValue ]
 ]
 
 { #category : 'reading' }

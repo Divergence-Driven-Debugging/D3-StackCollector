@@ -20,10 +20,24 @@ D3MethodTrace class >> type [
 	^ 'method'
 ]
 
+{ #category : 'comparing' }
+D3MethodTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ self value: receiver isEquivalentTo: anEntry receiver ]
+]
+
 { #category : 'testing' }
 D3MethodTrace >> isMethod [
 
 	^ true
+]
+
+{ #category : 'comparing' }
+D3MethodTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ selector = anEntry selector ]
 ]
 
 { #category : 'printing' }

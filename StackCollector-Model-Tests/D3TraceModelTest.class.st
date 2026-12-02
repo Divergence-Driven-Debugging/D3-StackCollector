@@ -87,6 +87,20 @@ D3TraceModelTest >> testDictionariesOfTheCollector [
 ]
 
 { #category : 'tests' }
+D3TraceModelTest >> testEquivalenceAcrossRuns [
+	"Another run: the same events and values, with other hashes"
+
+	| other |
+	other := D3TraceModel fromString: (json copyReplaceAll: '"hash" : "44' with: '"hash" : "99').
+	self deny: (model traceAt: 37) receiver equals: (other traceAt: 37) receiver.
+	self assert: ((model traceAt: 37) isEquivalentTo: (other traceAt: 37)).
+	self assert: ((model traceAt: 67) isEquivalentTo: (other traceAt: 67)).
+	self deny: ((model traceAt: 37) isEquivalentTo: (model traceAt: 64)) description: 'add(0) and add(2)'.
+	self assert: ((model traceAt: 37) isSimilarTo: (model traceAt: 64)).
+	self deny: ((model traceAt: 27) isEquivalentTo: (model traceAt: 49)) description: 'True then False'
+]
+
+{ #category : 'tests' }
 D3TraceModelTest >> testEveryTypeHasItsClass [
 
 	| expected |
@@ -351,6 +365,26 @@ D3TraceModelTest >> testValuesForTheWebAPI [
 	self
 		assert: (STONJSON fromString: (STONJSON toString: (model objectsByOidAt: 67) values first slots))
 		equals: (Dictionary new at: 'count' put: 2; yourself)
+]
+
+{ #category : 'tests' }
+D3TraceModelTest >> testValuesKeepTheirHash [
+
+	| label counter |
+	label := (model traceAt: 86) newValue.
+	self assert: label className equals: 'str'.
+	self assert: label literal equals: 'two'.
+	self assert: label oid equals: 4485128976.
+	self deny: (model traceAt: 86) targetsObject.
+	counter := (model traceAt: 14) object.
+	self assert: (model traceAt: 14) targetsObject.
+	self assert: counter text equals: 'Counter()'.
+	self assert: (model traceAt: 16) newValue text equals: 'Counter(count=0)'.
+	self assert: (model traceAt: 16) newValue = counter description: 'same object, other state'.
+	self deny: ((model traceAt: 16) newValue isEquivalentTo: counter).
+	self assert: (model traceAt: 15) returnValue literal isNil.
+	self assert: (model traceAt: 84) outcome equals: 1.
+	self assert: (model traceAt: 84) pattern equals: '2'
 ]
 
 { #category : 'tests' }

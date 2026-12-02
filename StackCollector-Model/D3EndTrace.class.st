@@ -33,6 +33,20 @@ D3EndTrace >> isEnd [
 	^ true
 ]
 
+{ #category : 'comparing' }
+D3EndTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ reason = anEntry reason and: [ exitCode = anEntry exitCode ] ]
+]
+
+{ #category : 'comparing' }
+D3EndTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ true ]
+]
+
 { #category : 'accessing' }
 D3EndTrace >> message [
 

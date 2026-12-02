@@ -20,10 +20,24 @@ D3MutationTrace class >> type [
 	^ 'mutation'
 ]
 
+{ #category : 'comparing' }
+D3MutationTrace >> isEquivalentTo: anEntry [
+	"The same event with equivalent values (see D3Value>>#isEquivalentTo:)"
+
+	^ (self isSimilarTo: anEntry) and: [ self value: object isEquivalentTo: anEntry object ]
+]
+
 { #category : 'testing' }
 D3MutationTrace >> isMutation [
 
 	^ true
+]
+
+{ #category : 'comparing' }
+D3MutationTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ selector = anEntry selector ]
 ]
 
 { #category : 'accessing' }

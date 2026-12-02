@@ -83,6 +83,15 @@ D3Value >> hashString [
 ]
 
 { #category : 'testing' }
+D3Value >> isEquivalentTo: anObject [
+	"The same structure in two runs: same class, same representation (the oids differ)"
+
+	^ (anObject isKindOf: D3Value) and: [
+		  className = anObject className and: [
+			  text = anObject text and: [ unreadable = anObject unreadable ] ] ]
+]
+
+{ #category : 'testing' }
 D3Value >> isNone [
 
 	^ className = 'NoneType'

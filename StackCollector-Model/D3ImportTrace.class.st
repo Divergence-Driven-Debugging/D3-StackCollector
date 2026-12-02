@@ -24,6 +24,13 @@ D3ImportTrace >> isImport [
 	^ true
 ]
 
+{ #category : 'comparing' }
+D3ImportTrace >> isSimilarTo: anEntry [
+	"The same event (other values allowed)"
+
+	^ anEntry class = self class and: [ statement = anEntry statement ]
+]
+
 { #category : 'printing' }
 D3ImportTrace >> printDetailsOn: aStream [
 

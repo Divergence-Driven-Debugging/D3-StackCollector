@@ -10,6 +10,20 @@ Class {
 }
 
 { #category : 'helpers' }
+SourceCodeIndexTest >> assertTargetsOf: someCases in: aSupportedLanguage [
+	"someCases are associations: a line of source -> the targets of its assignments, in order"
+
+	someCases do: [ :case |
+		| targets |
+		targets := (((SourceCodeIndex source: case key language: aSupportedLanguage)
+			             constructsAtLine: 1) select: [ :each | each kind = #assignment ])
+			           flatCollect: [ :each | each targets ].
+		self
+			assert: targets asArray = case value
+			description: [ case key , ' binds ' , targets asArray printString ] ]
+]
+
+{ #category : 'helpers' }
 SourceCodeIndexTest >> construct: aKind atLine: aNumber in: anIndex [
 
 	^ (anIndex constructsAtLine: aNumber)
@@ -41,6 +55,82 @@ e += 1'.
 	self
 		assert: (self construct: #assignment atLine: 3 in: index) targets
 		equals: #( 'e' )
+]
+
+{ #category : 'tests' }
+SourceCodeIndexTest >> testAssignmentTargetsInJava [
+	"The cases of the former AssignmentCollectorJavaTest: each line, parsed alone, binds these targets"
+
+	self
+		assertTargetsOf: {
+			('obj.foo = bar;' -> #( 'obj.foo' )).
+			('x += 1;' -> #( 'x' )).
+			('String a = b = c = d;' -> #( 'a' 'b' 'c' )).
+			('float x = 1; double y = 2;' -> #( 'x' 'y' )).
+			('System.out.println(x);' -> #(  )).
+			('x = 1;' -> #( 'x' )).
+			('arr[0] = 1;' -> #( 'arr[0]' )).
+			('int x = 1;' -> #( 'x' )).
+			('String name = "Bob";' -> #( 'name' )).
+			('int x = 1, y = 2;' -> #( 'x' 'y' )).
+			('final int count = 42;' -> #( 'count' )).
+			('this.value = value;' -> #( 'this.value' )).
+			('myObject.field += 10;' -> #( 'myObject.field' )).
+			('for(int i = 0; i < 10; i ++)' -> #( 'i' )).
+			('Map<String, Integer> map = new HashMap<>();' -> #( 'map' )).
+			('this.x = this.y = 1;' -> #( 'this.x' 'this.y' )) }
+		in: JavaLanguage
+]
+
+{ #category : 'tests' }
+SourceCodeIndexTest >> testAssignmentTargetsInJavaScript [
+	"The cases of the former AssignmentCollectorJSTest: each line, parsed alone, binds these targets"
+
+	self
+		assertTargetsOf: {
+			('obj.foo = bar' -> #( 'obj.foo' )).
+			('x += 1' -> #( 'x' )).
+			('a = b = c = d' -> #( 'a' 'b' 'c' )).
+			('[a, [b, c]] = x' -> #( 'a' 'b' 'c' )).
+			('[a, b] = x' -> #( 'a' 'b' )).
+			('let [a, b] = x' -> #( 'a' 'b' )).
+			('let [a, b, c, d, e, f] = [1, 2, 3, 4, 5, 6]' -> #( 'a' 'b' 'c' 'd' 'e' 'f' )).
+			('x = 1; y = 2' -> #( 'x' 'y' )).
+			('console.log(x)' -> #(  )).
+			('x = 1' -> #( 'x' )).
+			('let [a, ...rest] = x' -> #( 'a' 'rest' )).
+			('arr[0] = 1' -> #( 'arr[0]' )).
+			('let [a, b] = [1, 2]' -> #( 'a' 'b' )).
+			('let x = 1' -> #( 'x' )).
+			('let {a, b} = x' -> #( 'a' 'b' )).
+			('let {a: {b, c}} = x' -> #( 'b' 'c' )).
+			('let {a, ...rest} = x' -> #( 'a' 'rest' )).
+			('foo(x, y)' -> #(  )).
+			('({a} = x)' -> #( 'a' )) }
+		in: JSLanguage
+]
+
+{ #category : 'tests' }
+SourceCodeIndexTest >> testAssignmentTargetsInPython [
+	"The cases of the former AssignmentCollectorPythonTest: each line, parsed alone, binds these targets"
+
+	self
+		assertTargetsOf: {
+			('obj.foo = bar' -> #( 'obj.foo' )).
+			('x += 1' -> #( 'x' )).
+			('a = b = c = d' -> #( 'a' 'b' 'c' )).
+			('(a, (b, c)) = x' -> #( 'a' 'b' 'c' )).
+			('(a, b): tuple[int, int] = x' -> #( 'a' 'b' )).
+			('[a, b] = x' -> #( 'a' 'b' )).
+			('a, b, c, d, e, f = 1, 2, 3, 4, 5, 6' -> #( 'a' 'b' 'c' 'd' 'e' 'f' )).
+			('x = 1; y = 2' -> #( 'x' 'y' )).
+			('print(x)' -> #(  )).
+			('x = 1' -> #( 'x' )).
+			('a, *rest = x' -> #( 'a' 'rest' )).
+			('arr[0] = 1' -> #( 'arr[0]' )).
+			('a, b = 1, 2' -> #( 'a' 'b' )).
+			('x: int = 1' -> #( 'x' )) }
+		in: PythonLanguage
 ]
 
 { #category : 'tests' }
